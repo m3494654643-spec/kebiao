@@ -26,6 +26,8 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .wktitle{font-size:15px;font-weight:600}
 .wkrange{font-size:11px;color:#8a9099;margin-top:1px}
 .pill{flex:none;border:0;background:#eef4ff;color:#2f6feb;font-size:12px;padding:6px 9px;border-radius:14px}
+.menu{flex:none;width:28px;height:28px;border:0;background:#f2f3f5;border-radius:50%;font-size:15px;
+  line-height:1;color:#666;padding:0;margin-left:2px}
 .pill:active{background:#e0ebff}
 .addbar{display:flex;gap:6px;margin-top:8px}
 .addbar input{flex:1;min-width:0;height:36px;border:1px solid #e2e5ea;border-radius:18px;padding:0 14px;font-size:13px;background:#fafbfc;outline:none;color:#1f2328}
@@ -35,14 +37,16 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 
 /* ---------- 网格 ---------- */
 #scroller{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
-.dhead{display:flex;position:sticky;top:0;z-index:7;background:#fff;border-bottom:1px solid #eceef1;height:40px}
+.dhead{display:flex;position:sticky;top:0;z-index:7;background:#fff;border-bottom:1px solid #eceef1;min-height:40px}
 .dhead .sp{flex:none;width:26px}
-.dhead .dh{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-width:0}
+.dhead .dh{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-width:0;padding:3px 0 4px}
 .dhead .dh b{font-size:11px;font-weight:600;color:#4a5058}
 .dhead .dh i{font-size:9px;color:#a0a6ae;font-style:normal;margin-top:1px}
 .dhead .dh.on b{color:#2f6feb}
 .dhead .dh.on i{color:#7fa4ee}
 .dhead .dh.today{background:#e6eeff}
+.dhead .dh .dl{display:block;margin-top:2px;font-size:7.4px;line-height:1.3;color:#fff;
+  background:#e8453c;border-radius:3px;padding:0 2px;white-space:nowrap;letter-spacing:-.2px}
 
 .body{position:relative;width:100%}
 .gutter{position:absolute;left:0;top:0;width:26px;bottom:0;font-size:9px;color:#b3b8bf}
@@ -113,6 +117,20 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .hint{font-size:11px;color:#a0a6ae;margin-top:10px;line-height:1.5}
 .cwarn{background:#fff4ec;border:1px solid #f7cfb6;color:#b45309;border-radius:9px;
   padding:8px 10px;font-size:12px;line-height:1.5;margin:-2px 0 12px}
+.bkbox{width:100%;height:148px;box-sizing:border-box;border:1px solid #e4e7ec;border-radius:11px;
+  padding:10px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#3a3f47;background:#fafbfc;
+  resize:none;-webkit-user-select:text;user-select:text}
+.bkbox:focus{outline:none;border-color:#2f6feb;background:#fff}
+.acts.sm button{height:40px;font-size:13.5px}
+.stat{font-size:12px;color:#8a9099;margin:2px 0 10px}
+.dls{display:flex;flex-direction:column;gap:8px;margin:2px 0 14px}
+.dlrow{display:flex;align-items:center;gap:8px;background:#fff6f5;border:1px solid #f8d7d3;
+  border-radius:11px;padding:10px 12px}
+.dlrow:active{background:#ffeeec}
+.dldot{flex:none;width:7px;height:7px;border-radius:50%;background:#e8453c}
+.dlt{flex:1;min-width:0;font-size:14px;font-weight:600;color:#b91c1c;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dltm{flex:none;font-size:11.5px;color:#c2706a}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid #e2e5ea;background:#fafbfc;border-radius:14px;padding:4px 10px;font-size:12px;color:#4a5058}
 
@@ -138,6 +156,7 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
       </div>
       <button class="nav" id="nextWeek">›</button>
       <button class="pill" id="btnToday">今天</button>
+      <button class="menu" id="btnMenu">⋯</button>
     </div>
     <div class="addbar">
       <input id="q" type="text" enterkeyhint="done" placeholder="说一句…今天下午3点开会">
@@ -289,6 +308,25 @@ function saveEvents(){
   catch(e){ toast('保存失败：浏览器存储不可用'); }
 }
 
+/* ---- 截止日：只挂在某一天上，不占时段 ---- */
+var LSKEY_DL = 'sched_dl_v1';
+var DEADLINES = [];
+function loadDeadlines(){
+  try{
+    var raw = localStorage.getItem(LSKEY_DL);
+    DEADLINES = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(DEADLINES)) DEADLINES = [];
+  }catch(e){ DEADLINES = []; }
+}
+function saveDeadlines(){
+  try{ localStorage.setItem(LSKEY_DL, JSON.stringify(DEADLINES)); }
+  catch(e){ toast('保存失败：浏览器存储不可用'); }
+}
+function deadlinesOn(dateStr){
+  return DEADLINES.filter(function(x){ return x.date === dateStr; })
+    .sort(function(a,b){ return hm2min(a.time||'23:59') - hm2min(b.time||'23:59'); });
+}
+
 /* ===================== 渲染：网格 ===================== */
 var $ = function(id){ return document.getElementById(id); };
 
@@ -410,10 +448,16 @@ function renderGrid(){
   for(d=1; d<=7; d++){
     var dt2 = dateOfWeekDay(viewWeek, d);
     var isToday = dstr(dt2)===dstr(today);
-    html += '<div class="dh'+(isToday?' today on':'')+'"><b>'+DAYN[d]+'</b><i>'+
-            (dt2.getMonth()+1)+'/'+dt2.getDate()+'</i></div>';
+    var nd = deadlinesOn(dstr(dt2)).length;
+    html += '<div class="dh'+(isToday?' today on':'')+'" data-i="'+d+'"><b>'+DAYN[d]+'</b><i>'+
+            (dt2.getMonth()+1)+'/'+dt2.getDate()+'</i>'+
+            (nd ? '<span class="dl">截止日</span>' : '')+'</div>';
   }
   dh.innerHTML = html;
+  for(d=1; d<=7; d++){
+    bindTap(dh.querySelector('.dh[data-i="'+d+'"]'),
+      (function(wk, dd){ return function(){ openDay(dstr(dateOfWeekDay(wk, dd))); }; })(viewWeek, d));
+  }
 
   /* 节次时间轴 */
   var g = $('gutter'); g.innerHTML='';
@@ -755,20 +799,294 @@ function parseInput(raw){
   var title = s.replace(/[，,。.、!！?？~～]+/g,' ').replace(/\s+/g,' ').trim();
   title = title.replace(/^(在|去|到|要|有个|有|和|跟)\s*/, '').trim();
 
+  var hasTime = (sh !== null);
   var confident = true;
   if(!date){ date = new Date(now.getFullYear(),now.getMonth(),now.getDate()); confident = false; }
   if(sh===null){ sh = guessHour(period); confident = false; }
   if(!title){ confident = false; }
 
   return { date:dstr(date), start:min2hm(sh*60+mi), end:min2hm(sh*60+mi+(dur||60)),
-           title:title, loc:loc, confident:confident };
+           title:title, loc:loc, confident:confident, hasTime:hasTime };
+}
+
+/* ===================== 截止日 ===================== */
+function openDay(ds){
+  var d = new Date(ds + 'T00:00:00');
+  var nn = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+  var list = deadlinesOn(ds);
+  var h = '<h3>' + (d.getMonth()+1) + '月' + d.getDate() + '日 ' + nn + '</h3>';
+  if(!list.length){
+    h += '<div class="hint" style="margin:-2px 0 12px">这天还没有截止日。</div>';
+  }else{
+    h += '<div class="dls">';
+    list.forEach(function(x){
+      h += '<div class="dlrow" data-id="'+esc(x.id)+'">'+
+             '<span class="dldot"></span>'+
+             '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
+             '<span class="dltm">'+esc(x.time||'23:59')+' 截止</span>'+
+           '</div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="acts sm"><button class="ghost" id="dAdd">新增截止日</button></div>'+
+       '<div class="hint">点上面的条目可以改或删。</div>';
+  showSheet(h);
+  $('dAdd').onclick = function(){ openDeadlineForm(null, { date: ds }); };
+  [].slice.call(sheet.querySelectorAll('.dlrow')).forEach(function(row){
+    bindTap(row, function(){
+      var id = row.getAttribute('data-id');
+      var dl = DEADLINES.filter(function(x){ return x.id === id; })[0];
+      if(dl) openDeadlineForm(dl);
+    });
+  });
+}
+
+function openDeadlineForm(dl, pre){
+  var isNew = !dl;
+  var e = dl || pre || {};
+  var ds = e.date || dstr(today);
+  var tm = e.time || '23:59';
+  var h = '<h3>' + (isNew ? '新截止日' : '截止日') + '</h3>' +
+    '<div class="fld"><label>标题</label><input id="dTitle" type="text" value="'+esc(e.title||'')+'" placeholder="比如 交论文"></div>' +
+    '<div class="frow">' +
+      '<div class="fld"><label>日期</label><input id="dDate" type="date" value="'+esc(ds)+'"></div>' +
+      '<div class="fld"><label>时间</label><input id="dTime" type="time" value="'+esc(tm)+'"></div>' +
+    '</div>' +
+    '<div class="acts">' +
+      (isNew ? '<button class="ghost" id="dCancel">取消</button><button class="primary" id="dSave">添加</button>'
+             : '<button class="danger" id="dDel">删除这个截止日</button>') +
+    '</div>' +
+    '<div class="hint">' + (isNew
+      ? '也可以直接在顶部输入框说：明天下午5点 交论文 截止'
+      : '改完自动保存，不用再点保存。') + '</div>';
+  showSheet(h);
+
+  if(!isNew){
+    var sync = function(){
+      dl.title = ($('dTitle').value || '').trim() || '截止日';
+      dl.date  = $('dDate').value || dl.date;
+      dl.time  = $('dTime').value || dl.time || '23:59';
+      saveDeadlines();
+    };
+    ['dTitle','dDate','dTime'].forEach(function(id){
+      $(id).addEventListener('change', sync);
+      $(id).addEventListener('blur', sync);
+    });
+    $('dDel').onclick = function(){
+      var i = DEADLINES.indexOf(dl);
+      if(i >= 0) DEADLINES.splice(i, 1);
+      saveDeadlines(); hideSheet(); renderAll();
+      toast('已删除截止日');
+    };
+    return;
+  }
+
+  $('dCancel').onclick = hideSheet;
+  $('dSave').onclick = function(){
+    var t = ($('dTitle').value || '').trim() || '截止日';
+    var ds2 = $('dDate').value || dstr(today);
+    var tm2 = $('dTime').value || '23:59';
+    DEADLINES.push({ id:'d'+Date.now()+Math.floor(Math.random()*1000), date:ds2, title:t, time:tm2 });
+    saveDeadlines();
+    hideSheet();
+    viewWeek = clamp(weekOf(new Date(ds2+'T00:00:00')), 1, TOTAL_WEEKS);
+    renderAll();
+    toast('已添加截止日：' + ds2.slice(5) + ' ' + t);
+  };
+}
+
+/* ===================== 备份 / 恢复 ===================== */
+var BK_FMT = 1;                    /* 备份格式版本：只有不兼容的改动才 +1 */
+
+function buildBackup(){
+  return JSON.stringify({
+    app: 'kebiao',
+    fmt: BK_FMT,
+    at: new Date().toISOString(),
+    semStart: dstr(SEM_START),
+    events: EVENTS,
+    deadlines: DEADLINES
+  });
+}
+
+/* 宽容解析：认识的就用，不认识的丢掉，缺的给默认值 */
+function parseBackup(raw){
+  var txt = String(raw || '').trim();
+  if(!txt) return { error: '内容是空的' };
+  var data;
+  try{ data = JSON.parse(txt); }
+  catch(e){ return { error: '这不是有效的备份内容（可能复制少了）。' }; }
+
+  var list, fmt = 1;
+  if(Array.isArray(data)){ list = data; }
+  else if(data && typeof data === 'object'){
+    fmt = parseInt(data.fmt, 10) || 1;
+    if(fmt > BK_FMT){
+      return { error: '这份备份来自更新的版本（格式 ' + fmt + '），请先把网页更新到最新，再导入。' };
+    }
+    list = data.events;
+  }else{
+    return { error: '格式不对' };
+  }
+  if(!Array.isArray(list)) return { error: '备份里没有找到日程列表。' };
+
+  var ok = [], bad = 0;
+  list.forEach(function(o){
+    if(!o || typeof o !== 'object'){ bad++; return; }
+    var date = String(o.date || ''), st = String(o.start || ''), en = String(o.end || '');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ bad++; return; }
+    if(!/^\d{1,2}:\d{2}$/.test(st)){ bad++; return; }
+    if(!/^\d{1,2}:\d{2}$/.test(en) || hm2min(en) <= hm2min(st)) en = min2hm(hm2min(st) + 60);
+
+    var ev = {};
+    for(var k in o){ if(Object.prototype.hasOwnProperty.call(o, k)) ev[k] = o[k]; }
+    ev.date = date; ev.start = st; ev.end = en;
+    ev.title = (o.title && String(o.title).trim()) || '日程';
+    ev.loc = o.loc ? String(o.loc) : '';
+    if(!ev.id) ev.id = 'e' + Date.now() + Math.floor(Math.random() * 100000);
+    ok.push(ev);
+  });
+
+  /* 截止日（老备份里没有这一段，当作空） */
+  var okD = [];
+  var dlist = (data && !Array.isArray(data)) ? data.deadlines : null;
+  if(Array.isArray(dlist)){
+    dlist.forEach(function(o){
+      if(!o || typeof o !== 'object'){ bad++; return; }
+      var dd = String(o.date || '');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dd)){ bad++; return; }
+      var dl = {};
+      for(var k2 in o){ if(Object.prototype.hasOwnProperty.call(o, k2)) dl[k2] = o[k2]; }
+      dl.date = dd;
+      dl.title = (o.title && String(o.title).trim()) || '截止日';
+      dl.time = /^\d{1,2}:\d{2}$/.test(String(o.time || '')) ? String(o.time) : '23:59';
+      if(!dl.id) dl.id = 'd' + Date.now() + Math.floor(Math.random() * 100000);
+      okD.push(dl);
+    });
+  }
+  return { events: ok, deadlines: okD, bad: bad, total: list.length };
+}
+
+function applyImport(ok, okD, mode){
+  if(mode === 'replace'){
+    EVENTS = ok.slice();
+    DEADLINES = okD.slice();
+  }else{
+    var byId = {};
+    EVENTS.forEach(function(e){ byId[e.id] = e; });
+    ok.forEach(function(e){ byId[e.id] = e; });
+    EVENTS = Object.keys(byId).map(function(k){ return byId[k]; });
+
+    var dlId = {};
+    DEADLINES.forEach(function(e){ dlId[e.id] = e; });
+    okD.forEach(function(e){ dlId[e.id] = e; });
+    DEADLINES = Object.keys(dlId).map(function(k){ return dlId[k]; });
+  }
+  saveEvents();
+  saveDeadlines();
+}
+
+function openMenu(){
+  var n = EVENTS.length, m = DEADLINES.length;
+  showSheet(
+    '<h3>数据</h3>' +
+    '<div class="stat">这台手机上现在有 <b>'+n+'</b> 条日程、<b>'+m+'</b> 个截止日。</div>' +
+    '<div class="hint" style="margin:-4px 0 14px">日程只存在这台手机的这个浏览器里。清「网站数据」、卸载浏览器或换手机都会看不到，提前备份一份最稳妥。</div>' +
+    '<div class="acts sm" style="margin-top:0"><button class="primary" id="mOut">备份</button></div>' +
+    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIn">恢复</button></div>'
+  );
+  $('mOut').onclick = openBackupOut;
+  $('mIn').onclick = openBackupIn;
+}
+
+function openBackupOut(){
+  var txt = buildBackup();
+  showSheet(
+    '<h3>备份</h3>' +
+    '<div class="hint" style="margin:-4px 0 10px">复制下面这段文字，存到微信收藏、备忘录或发给自己都行。以后换手机或数据丢了，用它恢复。</div>' +
+    '<textarea class="bkbox" id="bkOut" readonly>'+esc(txt)+'</textarea>' +
+    '<div class="acts sm"><button class="ghost" id="bCopy">复制</button><button class="primary" id="bFile">保存为文件</button></div>'
+  );
+  $('bCopy').onclick = function(){
+    var ta = $('bkOut');
+    ta.removeAttribute('readonly'); ta.focus(); ta.select();
+    var done = false;
+    try{ done = document.execCommand('copy'); }catch(e){}
+    ta.setAttribute('readonly', 'readonly');
+    if(!done && navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('已复制，去粘贴保存吧'); },
+                                              function(){ toast('复制失败，请长按文字手动全选复制'); });
+      return;
+    }
+    toast(done ? '已复制，去粘贴保存吧' : '复制失败，请长按文字手动全选复制');
+  };
+  $('bFile').onclick = function(){
+    try{
+      var blob = new Blob([txt], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '课表备份-' + dstr(today) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+      toast('已生成文件，去「下载」里找找');
+    }catch(e){ toast('这台浏览器不支持保存文件，请用「复制」'); }
+  };
+}
+
+function openBackupIn(){
+  showSheet(
+    '<h3>恢复</h3>' +
+    '<div class="hint" style="margin:-4px 0 10px">把之前备份的文字粘进来。</div>' +
+    '<textarea class="bkbox" id="bkIn" placeholder="粘贴到这里…"></textarea>' +
+    '<div class="acts sm"><button class="ghost" id="bMerge">合并进去</button><button class="primary" id="bReplace">覆盖全部</button></div>' +
+    '<div class="hint">「合并」保留现有日程，只补充备份里的；「覆盖」用备份替换掉现在全部日程。</div>'
+  );
+  var run = function(mode){
+    var r = parseBackup($('bkIn').value);
+    if(r.error){ toast(r.error); return; }
+    var nE = r.events.length, nD = r.deadlines.length;
+    if(!nE && !nD){ toast('没有可导入的内容' + (r.bad ? '（' + r.bad + ' 条格式不对）' : '')); return; }
+    applyImport(r.events, r.deadlines, mode);
+    hideSheet();
+    renderAll();
+    var parts = [];
+    if(nE) parts.push(nE + ' 条日程');
+    if(nD) parts.push(nD + ' 个截止日');
+    toast('已导入 ' + parts.join('、') + (r.bad ? '，跳过 ' + r.bad + ' 条坏数据' : ''));
+  };
+  $('bMerge').onclick = function(){ run('merge'); };
+  $('bReplace').onclick = function(){ run('replace'); };
 }
 
 /* ===================== 提交 ===================== */
+var DL_RE = /(截止日?|ddl|deadline|到期)/i;
+
+function submitDeadline(text){
+  var cleaned = text.replace(/(截止日|截止|ddl|deadline|到期)/ig, ' ').replace(/\s+/g, ' ').trim();
+  var r = parseInput(cleaned);
+  if(!r.confident){
+    openDeadlineForm(null, { date: r.date, title: (r.title || cleaned) });
+    return;
+  }
+  var dl = { id:'d'+Date.now()+Math.floor(Math.random()*1000), date:r.date,
+             title:r.title, time: r.hasTime ? r.start : '23:59' };
+  DEADLINES.push(dl); saveDeadlines();
+  $('q').value = '';
+  viewWeek = clamp(weekOf(new Date(r.date+'T00:00:00')), 1, TOTAL_WEEKS);
+  renderAll();
+  toast('已添加截止日：' + r.date.slice(5) + ' ' + r.title, true, function(){
+    var i = DEADLINES.indexOf(dl);
+    if(i >= 0){ DEADLINES.splice(i, 1); saveDeadlines(); renderAll(); toast('已撤销'); }
+  });
+}
+
 function submitQuick(){
   var q = $('q');
   var text = (q.value||'').trim();
   if(!text){ openEventForm(null, { date:dstr(today) }); return; }
+  if(DL_RE.test(text)){ submitDeadline(text); return; }
   var r = parseInput(text);
   if(!r.confident){
     openEventForm(null, r);
@@ -819,6 +1137,7 @@ function goWeek(w){
 $('prevWeek').onclick = function(){ goWeek(viewWeek-1); };
 $('nextWeek').onclick = function(){ goWeek(viewWeek+1); };
 $('btnToday').onclick = function(){ goWeek(weekOf(new Date())); };
+$('btnMenu').onclick = openMenu;
 
 $('btnPlus').onclick = function(){
   $('q').blur();
@@ -853,6 +1172,7 @@ var LS_OK = (function(){
 })();
 
 loadEvents();
+loadDeadlines();
 if(!LS_OK) $('warn').hidden = false;
 renderAll();
 
