@@ -150,6 +150,14 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
   resize:none;-webkit-user-select:text;user-select:text}
 .bkbox:focus{outline:none;border-color:#2f6feb;background:#fff}
 .acts.sm button{height:40px;font-size:13.5px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0}
+.mgrid button{height:39px;border:0;border-radius:10px;font-size:13px;font-weight:500;width:100%;padding:0 4px}
+.mgrid .primary{background:#2f6feb;color:#fff}
+.mgrid .primary:active{background:#2560d4}
+.mgrid .ghost{background:#f2f3f5;color:#4a5058}
+.mgrid .ghost:active{background:#e4e6ea}
+.wdnote{font-size:12px;line-height:1.6;color:#30373f;background:#f3f6fc;
+  border-left:3px solid #2f6feb;border-radius:6px;padding:8px 10px;margin:-2px 0 14px}
 .stat{font-size:12px;color:#8a9099;margin:2px 0 10px}
 .dls{display:flex;flex-direction:column;gap:8px;margin:2px 0 14px}
 .dlrow{display:flex;align-items:center;gap:8px;background:#fff6f5;border:1px solid #f8d7d3;
@@ -166,8 +174,8 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .dlrow.past .dldot{background:#b8bec7}
 .dlrow.past .dlt{color:#8b929b;font-weight:500;text-decoration:line-through}
 .dlrow.past .dltm{color:#9aa1ab}
-.vline{margin-top:14px;text-align:center;font-size:11px;color:#8b929b}
-.vline b{color:#5a6b86}
+.vline{margin-top:14px;text-align:center;font-size:11px;color:#8b929b}.vline b{color:#5a6b86}
+.fh{font-size:11.5px;font-weight:600;color:#8b929b;margin:0 0 6px 2px}
 .vline span{color:#2f6feb;text-decoration:underline;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid #e2e5ea;background:#fafbfc;border-radius:14px;padding:4px 10px;font-size:12px;color:#4a5058}
@@ -206,7 +214,7 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
       <div class="efeat">
         <div><em>日程</em>顶部输入「明天下午3点开会」回车就加上了</div>
         <div><em>截止日</em>输入「周五交报告截止日」，表头上那天会标红</div>
-        <div><em>桌面</em>用浏览器打开这个链接，再在浏览器里「添加到桌面」。推荐：华为浏览器、迅雷浏览器、Edge</div>
+        <div><em>桌面</em>用浏览器打开这个链接，再在浏览器里「添加到桌面」。推荐：华为浏览器、迅雷浏览器、百度浏览器。加到桌面后离线也能正常使用。</div>
       </div>
       <div class="enote">
         数据只存在这台手机的浏览器缓存里，别人看不到你的日程。<br>
@@ -245,7 +253,7 @@ var GRID_H = (A1-A0)/60*PXH;
 var LSKEY = 'sched_v1';
 
 /* 应用版本号：每次改动 +1；和 sw.js 里的缓存名 kebiao-vNN 保持一致 */
-var APP_VER = 'v20';
+var APP_VER = 'v24';
 var APP_DATE = '2026-11-27';
 
 /* ===================== 小工具 ===================== */
@@ -280,7 +288,7 @@ var DEFAULT_TBL = '';
 
 /* 给同学用的「让 AI 帮忙转课表」提示词 */
 var AI_PROMPT = [
-  '你是课表识别助手。我会发给你一张或几张大学教务系统的课表截图——可能是一张完整的表，也可能是同一张表的上下两半分开截的。请把里面所有的课合并成一份纯文本，格式如下。只输出这段文本，不要解释，不要用代码块。',
+  '你是课表识别助手。我会发给你一张或几张大学教务系统的课表截图——可能是一张完整的表，也可能是同一张课表分成好几张截的。请把里面所有的课合并成一份纯文本，格式如下。只输出这段文本，不要解释，不要用代码块。',
   '',
   '开始 2026-09-07',
   '周数 18',
@@ -1215,14 +1223,22 @@ function openMenu(){
     '<div class="stat" style="margin-top:-6px">课表：' +
       (COURSES.length ? '<b>'+COURSES.length+'</b> 行，学期从 '+dstr(SEM_START)+' 开始，共 '+TOTAL_WEEKS+' 周。'
                       : '<b>还没导入</b>。先导入课表，日程和截止日也能用。') + '</div>' +
-    '<div class="hint" style="margin:-4px 0 14px">日程只存在这台手机的这个浏览器里。清「网站数据」、卸载浏览器或换手机都会看不到，提前备份一份最稳妥。</div>' +
-    '<div class="acts sm" style="margin-top:0"><button class="primary" id="mOut">备份日程</button></div>' +
-    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIn">恢复日程</button></div>' +
-    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="tOut">导出课表</button></div>' +
-    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="tIn">导入课表</button></div>' +
-    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mDl">截止日总览'+
-      (due ? '（'+due+' 个没到）' : '')+'</button></div>' +
-    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIcon">App 图标</button></div>' +
+    '<div class="wdnote">所有数据——<b>课表、日程、截止日</b>——只存在这台手机的这个浏览器里。'+
+      '清「网站数据」、卸载浏览器或换手机都会看不到，提前备份一份最稳妥。</div>' +
+    '<div class="fh">怎么用</div>' +
+    '<div class="efeat">'+
+      '<div><em>日程</em>顶部输入「明天下午3点开会」回车就加上了</div>'+
+      '<div><em>截止日</em>输入「周五交报告截止日」，表头上那天会标红</div>'+
+      '<div><em>桌面</em>用浏览器打开这个链接，再在浏览器里「添加到桌面」。推荐：华为浏览器、迅雷浏览器、百度浏览器。加到桌面后离线也能正常使用。</div>'+
+    '</div>' +
+    '<div class="mgrid" style="margin-top:16px">' +
+      '<button class="primary" id="mOut">备份日程</button>' +
+      '<button class="ghost" id="mIn">恢复日程</button>' +
+      '<button class="ghost" id="tOut">导出课表</button>' +
+      '<button class="ghost" id="tIn">导入课表</button>' +
+      '<button class="ghost" id="mDl">截止日总览'+(due ? '（'+due+' 个）' : '')+'</button>' +
+      '<button class="ghost" id="mIcon">App 图标</button>' +
+    '</div>' +
     '<div class="vline">版本 <b>'+APP_VER+'</b> · '+APP_DATE+' · <span id="vChk">检查更新</span></div>'
   );
   $('mDl').onclick = function(){ openDeadlineList(false); };
@@ -1372,10 +1388,10 @@ function openIconSheet(){
       '<div class="step"><i>1</i><div><b>电脑打开郑州大学教务部网站</b>' +
         '<span>依次点：<b>本科教育教学服务平台</b> → <b>学生端</b> → <b>我的课表</b>，' +
         '学期选本学期，周次选「全部」。</span></div></div>' +
-      '<div class="step"><i>2</i><div><b>把整张表都截上</b>' +
-        '<span>一定要截<b>整张</b>：周一～周日 <b>7 列全在</b>，第 1 节到第 10 节<b>全部</b>都在。' +
-        '一屏装不下就<b>截两张</b>：先截上半部分，往下滚再截下半部分，' +
-        '两张<b>一起</b>发给 AI，它会把它们合成一份（不会重复）。</span></div></div>' +
+      '<div class="step"><i>2</i><div><b>把所有的课都截上</b>' +
+        '<span>一张截不全没关系，<b>可以截多张</b>——滚一段截一张，两张、三张都行。' +
+        '只要保证「周一～周日 <b>7 列</b>」和「第 1 节～第 10 节」<b>全都截到</b>，一门课都别漏。' +
+        '把这几张<b>一起</b>发给 AI，它会把它们合成一份（不会重复）。</span></div></div>' +
       '<div class="step"><i>3</i><div><b>把截图和下面这段话发给 AI</b>' +
         '<span>DeepSeek、豆包、Kimi、通义都行。AI 会回你一段纯文字，' +
         '复制那段文字，回这里点「导入课表」粘贴进去。</span></div></div>' +
