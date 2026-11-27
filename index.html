@@ -36,7 +36,8 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .addbar .plus:active{background:#e4e6ea}
 .empty{margin-top:8px;padding:12px;border-radius:12px;background:#eef4ff;border:1px solid #d8e4fb}
 .empty[hidden]{display:none}
-.empty b{display:block;font-size:14px;color:#1f3f7a}
+.empty>b{display:block;font-size:14px;color:#1f3f7a}
+.empty .efeat b{display:inline;font-size:inherit;font-weight:600;color:#2f6feb}
 .ehero{margin-top:8px;padding:8px 10px;border-radius:9px;background:#fff;border:1px solid #cbdcf9;
   font-size:12px;font-weight:600;color:#1f3f7a;line-height:1.55;box-shadow:0 1px 3px rgba(47,111,235,.07)}
 .ehero i{font-style:normal;color:#2f6feb;background:#e8f0fe;border-radius:4px;padding:1px 3px;margin-left:3px;
@@ -158,6 +159,16 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .dlt{flex:1;min-width:0;font-size:14px;font-weight:600;color:#b91c1c;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dltm{flex:none;font-size:11.5px;color:#c2706a}
+.dlgrp{font-size:11.5px;font-weight:600;color:#6b727b;margin:6px 0 -2px;padding-left:2px}
+.dlgrp:first-child{margin-top:0}
+.dlgrp i{font-style:normal;color:#2f6feb}
+.dlrow.past{background:#f7f8fa;border-color:#e6e8ec}
+.dlrow.past .dldot{background:#b8bec7}
+.dlrow.past .dlt{color:#8b929b;font-weight:500;text-decoration:line-through}
+.dlrow.past .dltm{color:#9aa1ab}
+.vline{margin-top:14px;text-align:center;font-size:11px;color:#8b929b}
+.vline b{color:#5a6b86}
+.vline span{color:#2f6feb;text-decoration:underline;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid #e2e5ea;background:#fafbfc;border-radius:14px;padding:4px 10px;font-size:12px;color:#4a5058}
 
@@ -193,13 +204,12 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
       <b>还没导入课表</b>
       <div class="ehero">导入一次就好：<i>断网也能看</i><i>随时加日程</i><i>记截止日</i></div>
       <div class="efeat">
-        <div><em>课表</em>横着 7 天、竖着时间，左右滑动切上一周／下一周</div>
         <div><em>日程</em>顶部输入「明天下午3点开会」回车就加上了</div>
         <div><em>截止日</em>输入「周五交报告截止日」，表头上那天会标红</div>
-        <div><em>桌面</em>「添加到桌面」后像 App 一样全屏打开</div>
+        <div><em>桌面</em>用浏览器打开这个链接，再在浏览器里「添加到桌面」。推荐：华为浏览器、迅雷浏览器、Edge</div>
       </div>
       <div class="enote">
-        数据只存在你这台手机的这个浏览器缓存里，别人看不到你的日程。<br>
+        数据只存在这台手机的浏览器缓存里，别人看不到你的日程。<br>
         别用无痕模式（关掉就没了）。
       </div>
       <div class="acts sm">
@@ -234,6 +244,10 @@ var DAYN = ['','周一','周二','周三','周四','周五','周六','周日'];
 var GRID_H = (A1-A0)/60*PXH;
 var LSKEY = 'sched_v1';
 
+/* 应用版本号：每次改动 +1；和 sw.js 里的缓存名 kebiao-vNN 保持一致 */
+var APP_VER = 'v20';
+var APP_DATE = '2026-11-27';
+
 /* ===================== 小工具 ===================== */
 function pad(n){ return (n<10?'0':'')+n; }
 function dstr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
@@ -266,26 +280,38 @@ var DEFAULT_TBL = '';
 
 /* 给同学用的「让 AI 帮忙转课表」提示词 */
 var AI_PROMPT = [
-  '你是课表识别助手。我会发给你一张大学教务系统的课表截图，请把里面的课全部转成下面的纯文本格式。只输出这段文本，不要解释，不要用代码块。',
+  '你是课表识别助手。我会发给你一张或几张大学教务系统的课表截图——可能是一张完整的表，也可能是同一张表的上下两半分开截的。请把里面所有的课合并成一份纯文本，格式如下。只输出这段文本，不要解释，不要用代码块。',
   '',
   '开始 2026-09-07',
   '周数 18',
   '周X 节次 课名 周次 教室 老师',
   '',
+  '【最容易错的三件事，请务必照做】',
+  '① 看清「周次」到底在哪。一个格子里通常有好几行字，其中一行长这样：',
+  '     (1~4,6~16周)(5-6节) 主校区 北1_105 王鑫',
+  '   第一个括号里的是「周次」，第二个括号里的是「节次」。千万不要把两个括号弄反，',
+  '   也不要把后面的「人数:40/40」当成周次。每门课的周次都要单独看清，不要串行。',
+  '② 看清有没有「冲突课」。同一个格子里可能同时排了两门甚至三门课（上下叠在一起），',
+  '   每一格都要从上往下逐行扫完，一门课写一行，绝对不要只写第一门就往下走。',
+  '③ 如果我给了多张截图，它们是同一张课表的不同部分。请合并成一份，',
+  '   只写一组「开始/周数」，同一门课不要重复输出；被截图截断的行或列，宁可标 ? 也不要猜。',
+  '',
   '规则：',
   '1. 第一行「开始」写本学期第 1 周周一的日期（YYYY-MM-DD），从截图里找学期起始日期；找不到就问我。',
   '2. 第二行「周数」写总周数，找不到就写 18。',
-  '3. 一行只写一门课。一门课有多个时间段就拆成多行。',
+  '3. 一行只写一门课。一门课有多个时间段（不同周次不同教室、不同老师）就拆成多行，每行写它自己的周次和教室。',
   '4. 周X 写 周一 到 周日。',
   '5. 节次：把相邻两个小节合并成一个大节，写成 1-2、3-4、5-6、7-8、9-10。',
   '6. 周次：连续的写 1-16；不连续用逗号 1-4,6-16；只上双周就只写偶数 4,6,8,10；单周写奇数。',
+  '   截图里写「4~6(双)」表示第 4、6 周；写「1~4,6~16周」就是 1-4,6-16。',
   '7. 课名去掉「（理论）」后缀；如果是实验课，在行末加一个词 实验。',
   '8. 教室写成 北1-105 这种（去掉「主校区」）；截图里没写教室就留空。',
   '9. 老师只写姓名，不带职称。',
   '10. 丢掉：课程号、班级、人数、学分、双学位。',
-  '11. 同一格有两门课：先写优先显示的那门，再写另一门。',
+  '11. 同一格有两门课：先写优先显示的那门，再写另一门（这个顺序决定 App 里哪门显示在前面）。',
   '12. 看不清的写 ?，不要编造。',
-  '13. 最后再检查一遍：每一行的字段顺序是 周X 节次 课名 周次 [教室] [老师] [实验]。'
+  '13. 最后再检查一遍：① 每一行的字段顺序是 周X 节次 课名 周次 [教室] [老师] [实验]；',
+  '    ② 截图里每个格子都被扫过了，没有漏掉的冲突课；③ 每行的周次和节次没有写反。'
 ].join('\n');
 
 var DOW_TXT = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
@@ -961,6 +987,79 @@ function openDay(ds){
   });
 }
 
+/* 截止日总览：所有未到的截止日，按日期分组 */
+function openDeadlineList(showPast){
+  var t = dstr(today);
+  var fut = DEADLINES.filter(function(x){ return (x.date||'') >= t; }).sort(function(a,b){
+    if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return hm2min(a.time||'23:59') - hm2min(b.time||'23:59');
+  });
+  var past = DEADLINES.filter(function(x){ return (x.date||'') < t; }).sort(function(a,b){
+    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return hm2min(a.time||'23:59') - hm2min(b.time||'23:59');
+  });
+
+  var h = '<h3>截止日</h3>';
+  if(!DEADLINES.length){
+    h += '<div class="hint" style="margin:-2px 0 12px">还没有截止日。在顶部输入「周五交报告截止日」就能加，或者点下面的按钮。</div>';
+  }else{
+    h += '<div class="hint" style="margin:-2px 0 10px">还有 <b>'+fut.length+'</b> 个没到'+
+         (past.length ? '，<b>'+past.length+'</b> 个已过期' : '')+'。</div>';
+    if(!fut.length){
+      h += '<div class="hint" style="margin:-4px 0 12px">近期没有要交的东西了。</div>';
+    }
+    h += '<div class="dls">';
+    var last = '';
+    fut.forEach(function(x){
+      if(x.date !== last){
+        last = x.date;
+        var dd = new Date(x.date+'T00:00:00');
+        var nn = ['周日','周一','周二','周三','周四','周五','周六'][dd.getDay()];
+        var wk = weekOf(dd);
+        var extra = '';
+        if(x.date === t) extra = ' · <i>今天</i>';
+        else if(wk >= 1 && wk <= TOTAL_WEEKS) extra = ' · 第'+wk+'周';
+        h += '<div class="dlgrp">'+(dd.getMonth()+1)+'月'+dd.getDate()+'日 '+nn+extra+'</div>';
+      }
+      h += '<div class="dlrow" data-id="'+esc(x.id)+'">'+
+             '<span class="dldot"></span>'+
+             '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
+             '<span class="dltm">'+esc(x.time||'23:59')+' 截止</span>'+
+           '</div>';
+    });
+    if(showPast && past.length){
+      h += '<div class="dlgrp">已过期</div>';
+      past.forEach(function(x){
+        var dd = new Date(x.date+'T00:00:00');
+        h += '<div class="dlrow past" data-id="'+esc(x.id)+'">'+
+               '<span class="dldot"></span>'+
+               '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
+               '<span class="dltm">'+(dd.getMonth()+1)+'/'+dd.getDate()+'</span>'+
+             '</div>';
+      });
+    }
+    h += '</div>';
+    if(past.length){
+      h += '<div class="acts sm" style="margin-top:-4px"><button class="ghost" id="dlPast">'+
+           (showPast ? '收起已过期' : '看已过期的 '+past.length+' 个')+'</button></div>';
+    }
+  }
+  h += '<div class="acts sm"'+(DEADLINES.length ? ' style="margin-top:10px"' : '')+'>'+
+       '<button class="primary" id="dlAdd">新增截止日</button></div>'+
+       '<div class="hint">点条目可以改或删。说「周五交报告截止日」也能直接加。</div>';
+  showSheet(h);
+
+  $('dlAdd').onclick = function(){ openDeadlineForm(null, { date: t }); };
+  if($('dlPast')) $('dlPast').onclick = function(){ openDeadlineList(!showPast); };
+  [].slice.call(sheet.querySelectorAll('.dlrow')).forEach(function(row){
+    bindTap(row, function(){
+      var id = row.getAttribute('data-id');
+      var dl = DEADLINES.filter(function(x){ return x.id === id; })[0];
+      if(dl) openDeadlineForm(dl);
+    });
+  });
+}
+
 function openDeadlineForm(dl, pre){
   var isNew = !dl;
   var e = dl || pre || {};
@@ -1108,6 +1207,8 @@ function applyImport(ok, okD, mode){
 
 function openMenu(){
   var n = EVENTS.length, m = DEADLINES.length;
+  var t = dstr(today);
+  var due = DEADLINES.filter(function(x){ return (x.date||'') >= t; }).length;
   showSheet(
     '<h3>数据</h3>' +
     '<div class="stat">这台手机上现在有 <b>'+n+'</b> 条日程、<b>'+m+'</b> 个截止日。</div>' +
@@ -1119,13 +1220,18 @@ function openMenu(){
     '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIn">恢复日程</button></div>' +
     '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="tOut">导出课表</button></div>' +
     '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="tIn">导入课表</button></div>' +
-    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIcon">App 图标</button></div>'
+    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mDl">截止日总览'+
+      (due ? '（'+due+' 个没到）' : '')+'</button></div>' +
+    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIcon">App 图标</button></div>' +
+    '<div class="vline">版本 <b>'+APP_VER+'</b> · '+APP_DATE+' · <span id="vChk">检查更新</span></div>'
   );
+  $('mDl').onclick = function(){ openDeadlineList(false); };
   $('mOut').onclick = openBackupOut;
   $('mIn').onclick = openBackupIn;
   $('tOut').onclick = openTblOut;
   $('tIn').onclick = openTblIn;
   $('mIcon').onclick = openIconSheet;
+  if($('vChk')) $('vChk').onclick = checkUpdate;
 }
 
 /* 复制 textarea 里的内容 */
@@ -1266,8 +1372,10 @@ function openIconSheet(){
       '<div class="step"><i>1</i><div><b>电脑打开郑州大学教务部网站</b>' +
         '<span>依次点：<b>本科教育教学服务平台</b> → <b>学生端</b> → <b>我的课表</b>，' +
         '学期选本学期，周次选「全部」。</span></div></div>' +
-      '<div class="step"><i>2</i><div><b>整屏截图</b>' +
-        '<span>截一张完整的表（七列都在），存下来。</span></div></div>' +
+      '<div class="step"><i>2</i><div><b>把整张表都截上</b>' +
+        '<span>一定要截<b>整张</b>：周一～周日 <b>7 列全在</b>，第 1 节到第 10 节<b>全部</b>都在。' +
+        '一屏装不下就<b>截两张</b>：先截上半部分，往下滚再截下半部分，' +
+        '两张<b>一起</b>发给 AI，它会把它们合成一份（不会重复）。</span></div></div>' +
       '<div class="step"><i>3</i><div><b>把截图和下面这段话发给 AI</b>' +
         '<span>DeepSeek、豆包、Kimi、通义都行。AI 会回你一段纯文字，' +
         '复制那段文字，回这里点「导入课表」粘贴进去。</span></div></div>' +
@@ -1412,8 +1520,9 @@ var DL_RE = /(截止日?|ddl|deadline|到期)/i;
 function submitDeadline(text){
   var cleaned = text.replace(/(截止日|截止|ddl|deadline|到期)/ig, ' ').replace(/\s+/g, ' ').trim();
   var r = parseInput(cleaned);
-  if(!r.confident){
-    openDeadlineForm(null, { date: r.date, title: (r.title || cleaned) });
+  /* 截止日不强制要求钟点（默认 23:59），只要求能看出「交什么」 */
+  if(!r.title){
+    openDeadlineForm(null, { date: r.date, title: '' });
     return;
   }
   var dl = { id:'d'+Date.now()+Math.floor(Math.random()*1000), date:r.date,
@@ -1545,10 +1654,51 @@ setInterval(function(){
 }, 60000);
 
 /* ===================== PWA 离线缓存 ===================== */
+var _swReg = null;
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('./sw.js').catch(function(){});
+    navigator.serviceWorker.register('./sw.js').then(function(reg){
+      _swReg = reg;
+      reg.addEventListener('updatefound', function(){
+        var nw = reg.installing;
+        if(!nw) return;
+        nw.addEventListener('statechange', function(){
+          if(nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
+        });
+      });
+    }).catch(function(){});
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      /* 新版本接管了：如果是我们主动刷新的，就不用再提示 */
+    });
   });
+}
+
+/* 「有新版本」提示条：底部一条，点「刷新」就更新 */
+function showUpdateBar(){
+  var el = $('toast');
+  el.innerHTML = '<span>有新版本，刷新后生效</span><button id="upBtn">刷新</button>';
+  el.classList.add('on');
+  var b = $('upBtn');
+  if(b) b.onclick = function(){ location.reload(); };
+}
+
+/* 手动检查更新 */
+function checkUpdate(){
+  if(!('serviceWorker' in navigator)){
+    toast('这个浏览器不支持自动更新，手动刷新页面即可');
+    return;
+  }
+  var reg = _swReg;
+  if(!reg){
+    navigator.serviceWorker.getRegistration().then(function(r){ reg = r; go(); }).catch(go);
+  }else{ go(); }
+  function go(){
+    if(!reg){ toast('没检测到离线缓存，刷新页面即可'); return; }
+    reg.update().then(function(){
+      toast('已检查：有新版本的话，底部会出现「刷新」');
+      if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
+    }).catch(function(){ toast('检查失败，可能没网'); });
+  }
 }
 
 })();
