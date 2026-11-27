@@ -253,7 +253,7 @@ var GRID_H = (A1-A0)/60*PXH;
 var LSKEY = 'sched_v1';
 
 /* 应用版本号：每次改动 +1；和 sw.js 里的缓存名 kebiao-vNN 保持一致 */
-var APP_VER = 'v24';
+var APP_VER = 'v25';
 var APP_DATE = '2026-11-27';
 
 /* ===================== 小工具 ===================== */
@@ -1671,50 +1671,64 @@ setInterval(function(){
 
 /* ===================== PWA 离线缓存 ===================== */
 var _swReg = null;
+var _hadController = !!navigator.serviceWorker.controller;  /* 首次安装时不弹「有新版本」 */
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('./sw.js').then(function(reg){
       _swReg = reg;
-      reg.addEventListener('updatefound', function(){
-        var nw = reg.installing;
-        if(!nw) return;
-        nw.addEventListener('statechange', function(){
-          if(nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
-        });
-      });
+      reg.addEventListener('updatefound', function(){ watchNewWorker(reg); });
     }).catch(function(){});
     navigator.serviceWorker.addEventListener('controllerchange', function(){
-      /* 新版本接管了：如果是我们主动刷新的，就不用再提示 */
+      /* 新版本接管了当前页面：说明服务端已经有新版，提示刷新 */
+      if(_hadController) showUpdateBar();
     });
   });
 }
 
-/* 「有新版本」提示条：底部一条，点「刷新」就更新 */
+/* 「有新版本」提示条：底部一条，点「刷新」就更新。不自动消失 */
 function showUpdateBar(){
+  if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; }
   var el = $('toast');
-  el.innerHTML = '<span>有新版本，刷新后生效</span><button id="upBtn">刷新</button>';
+  el.innerHTML = '<span>有新版本，点「刷新」更新</span><button id="upBtn">刷新</button>';
   el.classList.add('on');
   var b = $('upBtn');
   if(b) b.onclick = function(){ location.reload(); };
 }
 
+/* 盯着正在安装 / 等待中的新版本，一旦装好就弹刷新条。返回 true 表示确实发现有新版 */
+function watchNewWorker(reg){
+  if(!_hadController) return false;
+  var nw = reg.installing || reg.waiting;
+  if(!nw) return false;
+  if(nw.state === 'installed' || nw.state === 'activated'){ showUpdateBar(); return true; }
+  nw.addEventListener('statechange', function(){
+    if(nw.state === 'installed' || nw.state === 'activated') showUpdateBar();
+  });
+  return true;
+}
+
 /* 手动检查更新 */
 function checkUpdate(){
   if(!('serviceWorker' in navigator)){
-    toast('这个浏览器不支持自动更新，手动刷新页面即可');
+    toast('这个浏览器不支持自动更新，刷新页面即可');
     return;
   }
-  var reg = _swReg;
-  if(!reg){
-    navigator.serviceWorker.getRegistration().then(function(r){ reg = r; go(); }).catch(go);
-  }else{ go(); }
-  function go(){
-    if(!reg){ toast('没检测到离线缓存，刷新页面即可'); return; }
+  function go(reg){
+    if(!reg){
+      toast('没检测到离线缓存，刷新页面即可');
+      return;
+    }
     reg.update().then(function(){
-      toast('已检查：有新版本的话，底部会出现「刷新」');
-      if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
+      /* update() 返回时新版可能还在下载，等一下再看 */
+      setTimeout(function(){
+        if(watchNewWorker(reg)) return;
+        toast('已经是最新版本（'+APP_VER+'）');
+      }, 500);
     }).catch(function(){ toast('检查失败，可能没网'); });
   }
+  if(_swReg) go(_swReg);
+  else navigator.serviceWorker.getRegistration().then(function(r){ go(r); },
+                                                     function(){ go(null); });
 }
 
 })();
