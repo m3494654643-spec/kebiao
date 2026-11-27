@@ -175,6 +175,8 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .dlrow.past .dlt{color:#8b929b;font-weight:500;text-decoration:line-through}
 .dlrow.past .dltm{color:#9aa1ab}
 .vline{margin-top:14px;text-align:center;font-size:11px;color:#8b929b}.vline b{color:#5a6b86}
+.vline b.newer{color:#d93a2b}
+.vnote{margin-top:4px;text-align:center;font-size:10.5px;color:#a0a6ae;line-height:1.45}
 .fh{font-size:11.5px;font-weight:600;color:#8b929b;margin:0 0 6px 2px}
 .vline span{color:#2f6feb;text-decoration:underline;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -253,7 +255,7 @@ var GRID_H = (A1-A0)/60*PXH;
 var LSKEY = 'sched_v1';
 
 /* 应用版本号：每次改动 +1；和 sw.js 里的缓存名 kebiao-vNN 保持一致 */
-var APP_VER = 'v26';
+var APP_VER = 'v27';
 var APP_DATE = '2026-11-27';
 
 /* ===================== 小工具 ===================== */
@@ -1239,7 +1241,9 @@ function openMenu(){
       '<button class="ghost" id="mDl">截止日总览'+(due ? '（'+due+' 个）' : '')+'</button>' +
       '<button class="ghost" id="mIcon">App 图标</button>' +
     '</div>' +
-    '<div class="vline">版本 <b>'+APP_VER+'</b> · '+APP_DATE+' · <span id="vChk">检查更新</span></div>'
+    '<div class="vline">当前 <b>'+APP_VER+'</b> · '+APP_DATE+
+      '　｜　最新 <b id="vLatest">—</b></div>' +
+    '<div class="vnote">要拿最新版：删掉桌面快捷方式，再从浏览器「添加到桌面」。</div>'
   );
   $('mDl').onclick = function(){ openDeadlineList(false); };
   $('mOut').onclick = openBackupOut;
@@ -1247,7 +1251,22 @@ function openMenu(){
   $('tOut').onclick = openTblOut;
   $('tIn').onclick = openTblIn;
   $('mIcon').onclick = openIconSheet;
-  if($('vChk')) $('vChk').onclick = checkUpdate;
+  loadLatest();
+}
+
+/* 显示服务器上最新一版的日期（从 manifest.json 的 build 字段读，绕过离线缓存） */
+function loadLatest(){
+  if(!window.fetch) return;
+  fetch('./manifest.json?t=' + Date.now(), { cache:'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){
+      if(!j || !j.build) return;
+      var e = $('vLatest');
+      if(!e) return;
+      e.textContent = j.build;
+      if(j.build > APP_DATE) e.className = 'newer';
+    })
+    .catch(function(){});
 }
 
 /* 复制 textarea 里的内容 */
@@ -1705,30 +1724,6 @@ function watchNewWorker(reg){
     if(nw.state === 'installed' || nw.state === 'activated') showUpdateBar();
   });
   return true;
-}
-
-/* 手动检查更新 */
-function checkUpdate(){
-  if(!('serviceWorker' in navigator)){
-    toast('这个浏览器不支持自动更新，刷新页面即可');
-    return;
-  }
-  function go(reg){
-    if(!reg){
-      toast('没检测到离线缓存，刷新页面即可');
-      return;
-    }
-    reg.update().then(function(){
-      /* update() 返回时新版可能还在下载，等一下再看 */
-      setTimeout(function(){
-        if(watchNewWorker(reg)) return;
-        toast('已经是最新版本（'+APP_VER+'）');
-      }, 500);
-    }).catch(function(){ toast('检查失败，可能没网'); });
-  }
-  if(_swReg) go(_swReg);
-  else navigator.serviceWorker.getRegistration().then(function(r){ go(r); },
-                                                     function(){ go(null); });
 }
 
 })();
