@@ -34,6 +34,32 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .addbar input:focus{border-color:#b9cdf5;background:#fff}
 .addbar .plus{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:#f2f3f5;color:#4a5058;font-size:20px;line-height:1;padding:0}
 .addbar .plus:active{background:#e4e6ea}
+.empty{margin-top:8px;padding:12px;border-radius:12px;background:#eef4ff;border:1px solid #d8e4fb}
+.empty[hidden]{display:none}
+.empty b{display:block;font-size:14px;color:#1f3f7a}
+.ehero{margin-top:8px;padding:8px 10px;border-radius:9px;background:#fff;border:1px solid #cbdcf9;
+  font-size:12px;font-weight:600;color:#1f3f7a;line-height:1.55;box-shadow:0 1px 3px rgba(47,111,235,.07)}
+.ehero i{font-style:normal;color:#2f6feb;background:#e8f0fe;border-radius:4px;padding:1px 3px;margin-left:3px;
+  display:inline-block;white-space:nowrap}
+.empty span{display:block;font-size:11.5px;color:#5a6b86;line-height:1.5;margin-top:3px}
+.efeat{margin-top:7px}
+.efeat div{position:relative;padding-left:48px;font-size:11.5px;color:#43536b;line-height:1.5;margin-top:5px}
+.efeat em{position:absolute;left:0;top:1px;font-style:normal;font-size:10px;font-weight:600;width:40px;
+  text-align:center;color:#2f6feb;background:#dde8fd;border-radius:4px;padding:1px 0}
+.enote{margin-top:10px;padding-top:8px;border-top:1px solid #d8e4fb;
+  font-size:10.8px;color:#8190a6;line-height:1.55}
+.enote b{display:inline;font-size:inherit;color:#5a6b86}
+.iconrow{display:flex;justify-content:center;margin:4px 0 10px}
+.iconrow img{width:88px;height:88px;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.empty .acts{margin-top:9px;gap:8px}
+.empty .acts button{height:34px;font-size:13px}
+.howto{margin:2px 0 12px}
+.howto .step{display:flex;gap:9px;margin-bottom:12px}
+.howto .step i{flex:none;width:19px;height:19px;border-radius:50%;background:#2f6feb;color:#fff;
+  font-style:normal;font-size:11.5px;font-weight:600;line-height:19px;text-align:center;margin-top:1px}
+.howto .step b{display:block;font-size:13.5px;color:#1f2328}
+.howto .step span b{display:inline;font-size:inherit;color:inherit}
+.howto .step span{display:block;font-size:11.5px;color:#6b727b;line-height:1.55;margin-top:2px}
 
 /* ---------- 网格 ---------- */
 #scroller{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
@@ -108,6 +134,7 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .fld input:focus{border-color:#b9cdf5;background:#fff}
 .frow{display:flex;gap:10px}
 .frow .fld{flex:1}
+.acts button:disabled{opacity:.42}
 .acts{display:flex;gap:10px;margin-top:14px}
 .acts button{flex:1;height:42px;border-radius:11px;border:0;font-size:15px;font-weight:500}
 .acts .primary{background:#2f6feb;color:#fff}
@@ -162,6 +189,23 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
       <input id="q" type="text" enterkeyhint="done" placeholder="说一句…今天下午3点开会">
       <button class="plus" id="btnPlus">＋</button>
     </div>
+    <div class="empty" id="empty" hidden>
+      <b>还没导入课表</b>
+      <div class="ehero">导入一次就好：<i>断网也能看</i><i>随时加日程</i><i>记截止日</i></div>
+      <div class="efeat">
+        <div><em>课表</em>横着 7 天、竖着时间，左右滑动切上一周／下一周</div>
+        <div><em>日程</em>顶部输入「明天下午3点开会」回车就加上了</div>
+        <div><em>截止日</em>输入「周五交报告截止日」，表头上那天会标红</div>
+        <div><em>桌面</em>「添加到桌面」后像 App 一样全屏打开</div>
+      </div>
+      <div class="enote">
+        数据只存在你这台手机的这个浏览器缓存里，别人看不到你的日程。<br>
+        别用无痕模式（关掉就没了）。
+      </div>
+      <div class="acts sm">
+        <button class="primary" id="emImport">导入课表</button>
+      </div>
+    </div>
   </header>
   <div id="scroller">
     <div class="dhead" id="dhead"></div>
@@ -212,78 +256,163 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
 /* ===================== 课表数据 ===================== */
-function R(a,b){ var r=[],i; for(i=a;i<=b;i++) r.push(i); return r; }
-function D(a,b){ return R(a,b).filter(function(w){ return w%2===0; }); }
+var LSKEY_TBL = 'sched_tbl_v1';
 
-var COURSES = [];
-function C(day,slot,name,weeks,room,teacher,kind,tag){
-  COURSES.push({day:day,slot:slot,name:name,weeks:weeks,room:room||'',
-                teacher:teacher||'',kind:kind||'',tag:tag||''});
+/* 课表文本格式：一行一门课
+   周X  节次  课名  周次  [教室] [老师] [实验]
+   同两天同时段的两门课，写在前面那行优先显示 */
+/* 内置课表：留空。每个人导入自己的课表。 */
+var DEFAULT_TBL = '';
+
+/* 给同学用的「让 AI 帮忙转课表」提示词 */
+var AI_PROMPT = [
+  '你是课表识别助手。我会发给你一张大学教务系统的课表截图，请把里面的课全部转成下面的纯文本格式。只输出这段文本，不要解释，不要用代码块。',
+  '',
+  '开始 2026-09-07',
+  '周数 18',
+  '周X 节次 课名 周次 教室 老师',
+  '',
+  '规则：',
+  '1. 第一行「开始」写本学期第 1 周周一的日期（YYYY-MM-DD），从截图里找学期起始日期；找不到就问我。',
+  '2. 第二行「周数」写总周数，找不到就写 18。',
+  '3. 一行只写一门课。一门课有多个时间段就拆成多行。',
+  '4. 周X 写 周一 到 周日。',
+  '5. 节次：把相邻两个小节合并成一个大节，写成 1-2、3-4、5-6、7-8、9-10。',
+  '6. 周次：连续的写 1-16；不连续用逗号 1-4,6-16；只上双周就只写偶数 4,6,8,10；单周写奇数。',
+  '7. 课名去掉「（理论）」后缀；如果是实验课，在行末加一个词 实验。',
+  '8. 教室写成 北1-105 这种（去掉「主校区」）；截图里没写教室就留空。',
+  '9. 老师只写姓名，不带职称。',
+  '10. 丢掉：课程号、班级、人数、学分、双学位。',
+  '11. 同一格有两门课：先写优先显示的那门，再写另一门。',
+  '12. 看不清的写 ?，不要编造。',
+  '13. 最后再检查一遍：每一行的字段顺序是 周X 节次 课名 周次 [教室] [老师] [实验]。'
+].join('\n');
+
+var DOW_TXT = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+var SLOT_TXT = ['1-2', '3-4', '5-6', '7-8', '9-10'];
+var SLOT_IDX = { '1': 1, '2': 1, '3': 2, '4': 2, '5': 3, '6': 3, '7': 4, '8': 4, '9': 5, '10': 5 };
+var WEEK_RE = /^\d{1,2}(?:\s*[-~～—]\s*\d{1,2})?(?:\s*[,，、]\s*\d{1,2}(?:\s*[-~～—]\s*\d{1,2})?)*(?:单|双)?$/;
+var ROOM_RE = /[楼室馆厅场厦堂]|中心|[南北东西]\d|[A-Za-z]\d|\d+\s*[-_]\s*\d+/;
+
+/* "1-4,6-16" / "4,6(双)" / "1-16单" -> [1,2,3,...] */
+function parseWeeks(t){
+  var out = [], parts = String(t).split(/[,，、]/);
+  for(var k = 0; k < parts.length; k++){
+    var p = parts[k].replace(/\s/g, '');
+    var onlyEven = /双/.test(p), onlyOdd = /单/.test(p);
+    p = p.replace(/[单双]/g, '');
+    var m = p.split(/[-~～—]/);
+    var a = parseInt(m[0], 10), b = m.length > 1 ? parseInt(m[1], 10) : a;
+    if(isNaN(a) || isNaN(b) || b < a || a < 1 || b > 40) continue;
+    for(var i = a; i <= b; i++){
+      if(onlyEven && i % 2 !== 0) continue;
+      if(onlyOdd && i % 2 === 0) continue;
+      out.push(i);
+    }
+  }
+  out.sort(function(x, y){ return x - y; });
+  var uniq = [];
+  for(var j = 0; j < out.length; j++){ if(uniq[uniq.length - 1] !== out[j]) uniq.push(out[j]); }
+  return uniq;
 }
 
-/* 周一 */
-C(1,1,'数据库原理',R(1,4).concat(R(6,16)),'北1-105','冯翠翠');
-C(1,2,'数据库原理',D(4,6).concat(R(7,16)),'','冯翠翠','lab','实验');
-C(1,3,'体育',R(1,4).concat(R(6,16)),'中心体育场','王鑫','pe');
-C(1,3,'微积分A',R(4,4),'材606','闫东凤');
-C(1,3,'微积分A',R(6,17),'北4-402','闫东凤');
-C(1,4,'体育',R(16,16),'中心体育场','王鑫','pe');
-C(1,4,'线性代数A',D(4,6).concat(R(7,8),R(10,17)),'北2-502','罗雪红');
-C(1,5,'生物材料',R(1,4).concat(R(6,8),R(16,17)),'北1-402','朱迎男','opt');
-C(1,5,'生物材料',R(9,15),'北1-402','董雨泽','opt');
-C(1,5,'Python',D(4,6).concat(R(7,17)),'北1-107','周春雷');
-/* 周二 */
-C(2,3,'大学英语',R(1,4).concat(R(6,16)),'北3-309','张慧');
-C(2,4,'马克思',R(1,4).concat(R(6,16)),'北5-202','于伟');
-C(2,4,'新生研讨',D(4,14).concat(R(15,16)),'北4-403','孙倬');
-C(2,5,'设计之美',R(2,2),'北1-205','王蕾');
-C(2,5,'形势与政策',R(8,11),'北4-303','张海鹏');
-/* 周三 */
-C(3,1,'大数据分析',D(4,6).concat(R(7,15)),'','莫富传','lab','实验');
-C(3,1,'微积分A',R(4,4),'材606','闫东凤');
-C(3,1,'微积分A',R(6,17),'北1-104','闫东凤');
-C(3,3,'管理统计',R(1,4).concat(R(6,16)),'北1-104','耿瑞利');
-C(3,4,'经济学',R(3,4),'北1-108','常乐');
-C(3,4,'线性代数A',R(14,16),'北2-502','罗雪红');
-C(3,5,'设计之美',R(12,12),'北1-205','龚凡');
-/* 周四 */
-C(4,1,'大数据分析',R(1,3).concat(R(5,17)),'北1-104','莫富传');
-C(4,1,'Python',R(6,8),'北3-209','周春雷');
-C(4,2,'大数据技术',R(1,2).concat(R(5,17)),'北1-104','毕崇武');
-C(4,5,'设计之美',[1,2].concat(R(5,16)),'北1-205','');
-/* 周五 */
-C(5,1,'微积分A',R(5,5),'材606','闫东凤');
-C(5,1,'微积分A',R(6,16),'北1-104','闫东凤');
-C(5,2,'经济学',R(1,2).concat(R(5,16)),'北1-104','常乐');
-C(5,2,'大数据概论',R(5,16),'北1-402','杨瑞仙');
-C(5,4,'大数据概论',R(6,9),'北1-401','杨瑞仙');
-/* 周六 */
-C(6,1,'大数据分析',R(5,5),'','莫富传','lab','实验');
-C(6,1,'微积分A',R(15,16),'材606','闫东凤');
-C(6,3,'管理统计',R(5,5),'北1-104','耿瑞利');
-C(6,4,'Python',R(5,13).concat(R(15,16)),'','周春雷','lab','实验');
-C(6,5,'线性代数A',R(8,8),'北2-502','罗雪红');
-/* 周日 */
-C(7,1,'大数据技术',R(16,16),'北1-402','毕崇武');
-C(7,3,'大学英语',R(2,2),'北3-309','张慧');
-C(7,4,'马克思',R(2,2),'北5-202','于伟');
-C(7,4,'数据库原理',R(15,15),'北1-105','冯翠翠');
-C(7,5,'Python',R(14,14),'','周春雷','lab','实验');
+/* [1,2,3,6,7] -> "1-3,6-7" */
+function weeksCompact(list){
+  var s = list.slice().sort(function(a, b){ return a - b; });
+  var out = [], i = 0;
+  while(i < s.length){
+    var j = i;
+    while(j + 1 < s.length && s[j + 1] === s[j] + 1) j++;
+    out.push(i === j ? String(s[i]) : s[i] + '-' + s[j]);
+    i = j + 1;
+  }
+  return out.join(',');
+}
 
-var FULL = {
-  '数据库原理':'数据库原理','体育':'体育（III）· 篮球','微积分A':'微积分A（I）',
-  '线性代数A':'线性代数A','生物材料':'生物材料与人类健康','Python':'Python编程基础',
-  '大学英语':'大学英语（III）','马克思':'马克思主义基本原理','新生研讨':'新生研讨课',
-  '设计之美':'设计之美','形势与政策':'形势与政策',
-  '大数据分析':'大数据智能分析理论与方法','管理统计':'管理统计学',
-  '经济学':'经济学基础','大数据技术':'大数据技术基础','大数据概论':'大数据管理与应用概论'
-};
-/* 同格两门课的上→下顺序 */
-var ORDER = {
-  '1-3':['体育','微积分A'], '1-4':['体育','线性代数A'], '1-5':['Python','生物材料'],
-  '2-4':['马克思','新生研讨'], '3-1':['大数据分析','微积分A'],
-  '4-1':['大数据分析','Python'], '5-2':['经济学','大数据概论']
-};
+function parseTable(txt){
+  var res = { semStart: '', weeks: 0, courses: [], errors: [] };
+  var lines = String(txt || '').split(/\r?\n/);
+  for(var i = 0; i < lines.length; i++){
+    var raw = lines[i].trim();
+    if(!raw || raw.charAt(0) === '#') continue;
+    if(raw.slice(0, 2) === '//') continue;
+
+    var mCfg = raw.match(/^(?:开始|起始|开学|学期开始)[\s:：]+(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/);
+    if(mCfg){ res.semStart = mCfg[1] + '-' + pad(+mCfg[2]) + '-' + pad(+mCfg[3]); continue; }
+
+    var mWk = raw.match(/^(?:周数|总周数|共几周)[\s:：]+(\d{1,2})/);
+    if(mWk){ res.weeks = +mWk[1]; continue; }
+
+    var tk = raw.split(/\s+/);
+    if(tk.length < 4){ res.errors.push({ line: i + 1, msg: '这一行字段太少' }); continue; }
+
+    var dm = tk[0].match(/^(?:周|星期|礼拜)\s*([一二三四五六日天1-7])$/);
+    if(!dm){ res.errors.push({ line: i + 1, msg: '看不懂星期「' + tk[0] + '」' }); continue; }
+    var ci = '一二三四五六日天'.indexOf(dm[1]);
+    var day = ci < 0 ? (+dm[1]) : (ci === 6 ? 7 : ci + 1);
+
+    var sm = tk[1].match(/^(\d{1,2})(?:\s*[-~～—]\s*\d{1,2})?$/);
+    if(!sm){ res.errors.push({ line: i + 1, msg: '看不懂节次「' + tk[1] + '」' }); continue; }
+    var slot = SLOT_IDX[sm[1]];
+    if(!slot){ res.errors.push({ line: i + 1, msg: '节次「' + tk[1] + '」不在 1-10 节里' }); continue; }
+
+    var wi = -1;
+    for(var j = 2; j < tk.length; j++){ if(WEEK_RE.test(tk[j])){ wi = j; break; } }
+    if(wi < 0){ res.errors.push({ line: i + 1, msg: '这一行没找到周次（比如 1-16 或 2,4,6）' }); continue; }
+
+    var name = tk.slice(2, wi).join(' ').trim();
+    if(!name){ res.errors.push({ line: i + 1, msg: '课名是空的' }); continue; }
+
+    var weeks = parseWeeks(tk[wi]);
+    if(!weeks.length){ res.errors.push({ line: i + 1, msg: '周次「' + tk[wi] + '」看不懂' }); continue; }
+
+    var rest = tk.slice(wi + 1);
+    var tag = '';
+    if(rest.length && /^(实验|实验课|lab)$/i.test(rest[rest.length - 1])){ tag = '实验'; rest.pop(); }
+    var room = '', teacher = '';
+    if(rest.length >= 2){ room = rest[0]; teacher = rest[1]; }
+    else if(rest.length === 1){
+      if(ROOM_RE.test(rest[0])) room = rest[0]; else teacher = rest[0];
+    }
+
+    res.courses.push({ day: day, slot: slot, name: name, weeks: weeks,
+                       room: room, teacher: teacher, kind: tag ? 'lab' : '', tag: tag });
+  }
+  return res;
+}
+
+var COURSES = [];
+
+function applyTable(txt){
+  var r = parseTable(txt);
+  if(!r.courses.length){
+    if(String(txt || '').trim() === ''){ COURSES = []; return { ok: true, res: r }; }
+    return { ok: false, res: r };
+  }
+  COURSES = r.courses;
+  if(r.semStart){
+    SEM_START = new Date(+r.semStart.slice(0, 4), +r.semStart.slice(5, 7) - 1, +r.semStart.slice(8, 10));
+  }
+  if(r.weeks >= 1 && r.weeks <= 30) TOTAL_WEEKS = r.weeks;
+  return { ok: true, res: r };
+}
+
+function serializeTable(){
+  var body = COURSES.map(function(c){
+    return [DOW_TXT[c.day], SLOT_TXT[c.slot - 1], c.name, weeksCompact(c.weeks), c.room, c.teacher, c.tag]
+      .filter(function(v, i){ return i < 4 || v; }).join(' ');
+  });
+  return '开始 ' + dstr(SEM_START) + '\n周数 ' + TOTAL_WEEKS + '\n' + body.join('\n');
+}
+
+(function loadTable(){
+  var saved = null;
+  try{ saved = localStorage.getItem(LSKEY_TBL); }catch(e){}
+  if(!(saved && applyTable(saved).ok)) applyTable(DEFAULT_TBL);
+})();
+
+setTimeout(function(){ try{ applyIcon(); }catch(e){} }, 0);
+
 var PALETTE = ['#FDE2E4','#FFF1D4','#E4F2E0','#E2EBFA','#EDE4F5','#FCE9DC','#DFF1F0','#F1EEE4'];
 function colorOf(name){
   var h=0,i; for(i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))>>>0;
@@ -339,16 +468,7 @@ function cellGroups(day, slot, wk){
   }
   var seen = {};
   list.forEach(function(x){ if(!seen[x.name]){ seen[x.name]=1; out[x.name]=x; } });
-  var arr = Object.keys(out).map(function(k){ return out[k]; });
-  var ord = ORDER[day+'-'+slot];
-  if(ord){
-    arr.sort(function(a,b){
-      var ia=ord.indexOf(a.name), ib=ord.indexOf(b.name);
-      if(ia<0) ia=99; if(ib<0) ib=99;
-      return ia-ib;
-    });
-  }
-  return arr;
+  return Object.keys(out).map(function(k){ return out[k]; });
 }
 
 /* 这条日程和哪些课 / 别的日程在时间上撞了 */
@@ -518,7 +638,7 @@ function courseBlock(c, day, label){
   var inThisWeek = c.weeks.indexOf(wk)>=0;
   return '<div class="pri">' +
     (label ? '<div class="plab '+label.cls+'">'+esc(label.text)+'</div>' : '') +
-    '<div class="pname">'+esc(FULL[c.name]||c.name)+(c.tag?'（'+esc(c.tag)+'）':'')+'</div>' +
+    '<div class="pname">'+esc(c.name)+(c.tag?'（'+esc(c.tag)+'）':'')+'</div>' +
     '<div class="kv"><div class="k">时间</div><div class="v">'+DAYN[day]+' '+
       slotRange(c.slot)+'（第'+((c.slot-1)*2+1)+'-'+((c.slot-1)*2+2)+'节）<br>'+
       (dt.getMonth()+1)+'月'+dt.getDate()+'日</div></div>' +
@@ -991,12 +1111,188 @@ function openMenu(){
   showSheet(
     '<h3>数据</h3>' +
     '<div class="stat">这台手机上现在有 <b>'+n+'</b> 条日程、<b>'+m+'</b> 个截止日。</div>' +
+    '<div class="stat" style="margin-top:-6px">课表：' +
+      (COURSES.length ? '<b>'+COURSES.length+'</b> 行，学期从 '+dstr(SEM_START)+' 开始，共 '+TOTAL_WEEKS+' 周。'
+                      : '<b>还没导入</b>。先导入课表，日程和截止日也能用。') + '</div>' +
     '<div class="hint" style="margin:-4px 0 14px">日程只存在这台手机的这个浏览器里。清「网站数据」、卸载浏览器或换手机都会看不到，提前备份一份最稳妥。</div>' +
-    '<div class="acts sm" style="margin-top:0"><button class="primary" id="mOut">备份</button></div>' +
-    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIn">恢复</button></div>'
+    '<div class="acts sm" style="margin-top:0"><button class="primary" id="mOut">备份日程</button></div>' +
+    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIn">恢复日程</button></div>' +
+    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="tOut">导出课表</button></div>' +
+    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="tIn">导入课表</button></div>' +
+    '<div class="acts sm" style="margin-top:10px"><button class="ghost" id="mIcon">App 图标</button></div>'
   );
   $('mOut').onclick = openBackupOut;
   $('mIn').onclick = openBackupIn;
+  $('tOut').onclick = openTblOut;
+  $('tIn').onclick = openTblIn;
+  $('mIcon').onclick = openIconSheet;
+}
+
+/* 复制 textarea 里的内容 */
+function copyArea(id, text){
+  var ta = $(id);
+  ta.removeAttribute('readonly'); ta.focus(); ta.select();
+  var done = false;
+  try{ done = document.execCommand('copy'); }catch(e){}
+  ta.setAttribute('readonly', 'readonly');
+  if(!done && navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast('已复制，去粘贴保存吧'); },
+                                            function(){ toast('复制失败，请长按文字手动全选复制'); });
+    return;
+  }
+  toast(done ? '已复制，去粘贴保存吧' : '复制失败，请长按文字手动全选复制');
+}
+
+/* 直接复制一段文字（临时 textarea，兼容老浏览器） */
+function copyText(text, okMsg){
+  var done = false;
+  try{
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    done = document.execCommand('copy');
+    document.body.removeChild(ta);
+  }catch(e){}
+  if(!done && navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg || '已复制'); },
+                                            function(){ toast('复制失败，请手动长按选择复制'); });
+    return;
+  }
+  toast(done ? (okMsg || '已复制') : '复制失败，请手动长按选择复制');
+}
+
+/* ===================== App 图标 ===================== */
+var LSKEY_ICON = 'sched_icon_v1';
+
+function loadIcon(){ try{ return localStorage.getItem(LSKEY_ICON) || ''; }catch(e){ return ''; } }
+function saveIcon(v){
+  try{ if(v) localStorage.setItem(LSKEY_ICON, v); else localStorage.removeItem(LSKEY_ICON); }
+  catch(e){ toast('图标太大，这台浏览器存不下'); return false; }
+  return true;
+}
+
+function manifestObj(iconSrc){
+  var dir = location.href.replace(/[^/]*$/, '');
+  var icons = iconSrc
+    ? [{ src: iconSrc, sizes: '512x512', type: 'image/jpeg', purpose: 'any' }]
+    : [{ src: './icon-192.png', sizes: '192x192', type: 'image/png' },
+       { src: './icon-512.png', sizes: '512x512', type: 'image/png' },
+       { src: './icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }];
+  return { name: '我的课表', short_name: '课表', start_url: dir, scope: dir,
+           display: 'standalone', orientation: 'portrait',
+           background_color: '#f2f3f5', theme_color: '#2f6feb', icons: icons };
+}
+
+var _manifestUrl = '';
+function applyIcon(){
+  var custom = loadIcon();
+  var src = custom || './icon-192.png';
+  var ico = document.querySelector('link[rel="icon"]');
+  var ati = document.querySelector('link[rel="apple-touch-icon"]');
+  if(ico) ico.href = src;
+  if(ati) ati.href = src;
+  if(custom || _manifestUrl){
+    try{
+      var blob = new Blob([JSON.stringify(manifestObj(custom))], { type: 'application/manifest+json' });
+      if(_manifestUrl) URL.revokeObjectURL(_manifestUrl);
+      _manifestUrl = URL.createObjectURL(blob);
+      var lm = document.querySelector('link[rel="manifest"]');
+      if(lm) lm.href = _manifestUrl;
+    }catch(e){}
+  }
+}
+
+/* 把用户选的图裁成 512×512 正方形 */
+function shrinkIcon(file, cb){
+  try{
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var S = 512, cv = document.createElement('canvas');
+        cv.width = S; cv.height = S;
+        var g = cv.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+        var sc = Math.max(S / img.width, S / img.height);
+        var w = img.width * sc, h = img.height * sc;
+        g.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+        try{ cb(cv.toDataURL('image/jpeg', 0.9)); }
+        catch(e){ toast('这张图读不出来，换一张试试'); }
+      };
+      img.onerror = function(){ toast('这张图打不开，换一张试试'); };
+      img.src = fr.result;
+    };
+    fr.onerror = function(){ toast('选文件失败了'); };
+    fr.readAsDataURL(file);
+  }catch(e){ toast('这台浏览器不支持选图'); }
+}
+
+function openIconSheet(){
+  var custom = loadIcon();
+  showSheet(
+    '<h3>App 图标</h3>' +
+    '<div class="iconrow"><img id="icPrev" src="' + (custom || './icon-192.png') + '" alt="图标"></div>' +
+    '<div class="hint" style="text-align:center;margin-top:-2px">当前：' + (custom ? '你自己上传的图' : '默认蓝色日历') + '</div>' +
+    '<div class="acts sm"><button class="primary" id="icPick">上传自己的图</button></div>' +
+    '<div class="acts sm"><button class="ghost" id="icReset">用默认图标</button></div>' +
+    '<div class="hint">已经加到桌面的快捷方式不会自动换图。换好后，把桌面那个旧图标删掉，再用浏览器「添加到桌面」重新加一次。</div>' +
+    '<input type="file" id="icFile" accept="image/*" style="display:none">'
+  );
+  $('icPick').onclick = function(){ $('icFile').click(); };
+  $('icFile').onchange = function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    shrinkIcon(f, function(dataUrl){
+      if(!saveIcon(dataUrl)) return;
+      applyIcon();
+      hideSheet();
+      toast('图标已换，去重新「添加到桌面」');
+    });
+  };
+  $('icReset').onclick = function(){
+    saveIcon('');
+    applyIcon();
+    hideSheet();
+    toast('已换回默认图标');
+  };
+}
+
+/* 「怎么弄」：拿课表的三步说明 */function openHow(){
+  showSheet(
+    '<h3>怎么导入我的课表</h3>' +
+    '<div class="howto">' +
+      '<div class="step"><i>1</i><div><b>电脑打开郑州大学教务部网站</b>' +
+        '<span>依次点：<b>本科教育教学服务平台</b> → <b>学生端</b> → <b>我的课表</b>，' +
+        '学期选本学期，周次选「全部」。</span></div></div>' +
+      '<div class="step"><i>2</i><div><b>整屏截图</b>' +
+        '<span>截一张完整的表（七列都在），存下来。</span></div></div>' +
+      '<div class="step"><i>3</i><div><b>把截图和下面这段话发给 AI</b>' +
+        '<span>DeepSeek、豆包、Kimi、通义都行。AI 会回你一段纯文字，' +
+        '复制那段文字，回这里点「导入课表」粘贴进去。</span></div></div>' +
+    '</div>' +
+    '<div class="acts sm"><button class="primary" id="howCopy">复制「给 AI 的话」</button></div>' +
+    '<div class="acts sm"><button class="ghost" id="howGo">去导入课表</button></div>'
+  );
+  $('howCopy').onclick = function(){ copyText(AI_PROMPT); };
+  $('howGo').onclick = openTblIn;
+}
+
+
+/* 存成文件 */
+function saveTextFile(text, name, mime){
+  try{
+    var blob = new Blob([text], { type: mime || 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+    toast('已生成文件，去「下载」里找找');
+  }catch(e){ toast('这台浏览器不支持保存文件，请用「复制」'); }
 }
 
 function openBackupOut(){
@@ -1007,31 +1303,81 @@ function openBackupOut(){
     '<textarea class="bkbox" id="bkOut" readonly>'+esc(txt)+'</textarea>' +
     '<div class="acts sm"><button class="ghost" id="bCopy">复制</button><button class="primary" id="bFile">保存为文件</button></div>'
   );
-  $('bCopy').onclick = function(){
-    var ta = $('bkOut');
-    ta.removeAttribute('readonly'); ta.focus(); ta.select();
-    var done = false;
-    try{ done = document.execCommand('copy'); }catch(e){}
-    ta.setAttribute('readonly', 'readonly');
-    if(!done && navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){ toast('已复制，去粘贴保存吧'); },
-                                              function(){ toast('复制失败，请长按文字手动全选复制'); });
+  $('bCopy').onclick = function(){ copyArea('bkOut', txt); };
+  $('bFile').onclick = function(){ saveTextFile(txt, '课表备份-' + dstr(today) + '.json', 'application/json'); };
+}
+
+/* ===================== 课表导入 / 导出 ===================== */
+function openTblOut(){
+  var txt = serializeTable();
+  showSheet(
+    '<h3>导出课表</h3>' +
+    '<div class="hint" style="margin:-4px 0 10px">这段文字就是你的课表。存好它，换学期或换手机时能原样导入。</div>' +
+    '<textarea class="bkbox" id="tbOut" readonly>'+esc(txt)+'</textarea>' +
+    '<div class="acts sm"><button class="ghost" id="tbCopy">复制</button><button class="primary" id="tbFile">保存为文件</button></div>'
+  );
+  $('tbCopy').onclick = function(){ copyArea('tbOut', txt); };
+  $('tbFile').onclick = function(){ saveTextFile(txt, '课表-' + dstr(SEM_START) + '.txt', 'text/plain'); };
+}
+
+function openTblIn(){
+  showSheet(
+    '<h3>导入课表</h3>' +
+    '<div class="hint" style="margin:-4px 0 10px">粘贴课表文字。第一行可写 <b>开始 2026-09-07</b>（本学期第一周的周一），第二行写 <b>周数 18</b>，下面一行一门课：</div>' +
+    '<div class="hint" style="margin:-6px 0 10px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.7;background:#f7f8fa;padding:8px 10px;border-radius:8px">周一 1-2 某某课 1-16 某某教室 某某老师<br>周一 3-4 某某课 1-8,10-16 某某教室 某某老师<br>周一 5-6 某某课 1-4,6-16 某某教室 某某老师 实验</div>' +
+    '<textarea class="bkbox" id="tbIn" placeholder="粘贴到这里…"></textarea>' +
+    '<div id="tbPrev" class="hint"></div>' +
+    '<div class="acts sm"><button class="ghost" id="tbCheck">检查</button><button class="primary" id="tbGo" disabled>替换课表</button></div>' +
+    '<div class="hint">「检查」只做解析，不会动现在的课表。同一格里有两门课时，写在前面那行优先显示。</div>' +
+    '<div class="acts sm"><button class="ghost" id="tbAi">不会弄？复制「给 AI 的话」</button></div>' +
+    '<div class="acts sm"><button class="ghost" id="tbReset">清空课表</button></div>'
+  );
+  var pending = null;
+
+  $('tbAi').onclick = function(){ copyText(AI_PROMPT); };
+
+  $('tbReset').onclick = function(){
+    try{ localStorage.removeItem(LSKEY_TBL); }catch(e){}
+    applyTable(DEFAULT_TBL);
+    hideSheet();
+    viewWeek = clamp(weekOf(today), 1, TOTAL_WEEKS);
+    renderAll();
+    toast('课表已清空');
+  };
+
+  $('tbCheck').onclick = function(){
+    var r = parseTable($('tbIn').value);
+    pending = r;
+    var box = $('tbPrev');
+    if(!r.courses.length){
+      box.innerHTML = '<span style="color:#c0392b">一行都没解析出来，检查下格式。</span>' +
+        (r.errors.length ? '<br><span style="color:#c0392b">第 ' + r.errors[0].line + ' 行：' + esc(r.errors[0].msg) + '</span>' : '');
+      $('tbGo').disabled = true;
       return;
     }
-    toast(done ? '已复制，去粘贴保存吧' : '复制失败，请长按文字手动全选复制');
+    var html = '<span style="color:#2a7a3b">解析出 <b>' + r.courses.length + '</b> 行课</span>';
+    if(r.semStart) html += '，学期开始 ' + r.semStart;
+    if(r.weeks) html += '，共 ' + r.weeks + ' 周';
+    if(r.errors.length){
+      html += '<br><span style="color:#c0392b">有 ' + r.errors.length + ' 行看不懂，会被跳过：</span>';
+      r.errors.slice(0, 5).forEach(function(e){
+        html += '<br><span style="color:#c0392b">第 ' + e.line + ' 行：' + esc(e.msg) + '</span>';
+      });
+      if(r.errors.length > 5) html += '<br><span style="color:#c0392b">…还有 ' + (r.errors.length - 5) + ' 行</span>';
+    }
+    box.innerHTML = html;
+    $('tbGo').disabled = false;
   };
-  $('bFile').onclick = function(){
-    try{
-      var blob = new Blob([txt], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = '课表备份-' + dstr(today) + '.json';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
-      toast('已生成文件，去「下载」里找找');
-    }catch(e){ toast('这台浏览器不支持保存文件，请用「复制」'); }
+
+  $('tbGo').onclick = function(){
+    if(!pending || !pending.courses.length) return;
+    var ok = pending.courses.length;
+    applyTable($('tbIn').value);
+    try{ localStorage.setItem(LSKEY_TBL, serializeTable()); }catch(e){}
+    hideSheet();
+    viewWeek = clamp(weekOf(today), 1, TOTAL_WEEKS);
+    renderAll();
+    toast('课表已替换：' + COURSES.length + ' 行' + (pending.errors.length ? '，跳过 ' + pending.errors.length + ' 行' : ''));
   };
 }
 
@@ -1127,6 +1473,8 @@ function hideToast(){ $('toast').classList.remove('on'); }
 function renderAll(){
   renderWeekLabel();
   renderGrid();
+  var em = $('empty');
+  if(em) em.hidden = COURSES.length > 0;
 }
 
 function goWeek(w){
@@ -1138,6 +1486,7 @@ $('prevWeek').onclick = function(){ goWeek(viewWeek-1); };
 $('nextWeek').onclick = function(){ goWeek(viewWeek+1); };
 $('btnToday').onclick = function(){ goWeek(weekOf(new Date())); };
 $('btnMenu').onclick = openMenu;
+$('emImport').onclick = openHow;
 
 $('btnPlus').onclick = function(){
   $('q').blur();
@@ -1181,6 +1530,7 @@ renderAll();
   var nowMin = today.getHours()*60 + today.getMinutes();
   var target = clamp(y(Math.min(nowMin, SLOT[4][1]) - 90), 0, GRID_H-300);
   if(viewWeek!==weekOf(today)) target = 0;
+  if(!COURSES.length) target = 0;
   setTimeout(function(){ $('scroller').scrollTop = target; }, 30);
 })();
 
