@@ -118,6 +118,7 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .sheet h3{margin:0 0 10px;font-size:16px;font-weight:600;padding-right:34px}
 .sheet .close{position:absolute;top:10px;right:12px;border:0;background:#f2f3f5;width:28px;height:28px;border-radius:50%;font-size:16px;color:#666;line-height:1;padding:0}
 .cftip{font-size:12px;color:#8a9099;line-height:1.5;margin:-2px 0 12px}
+.pri-btn{margin-top:10px}
 .pri{padding:10px 0 2px}
 .pri + .pri{border-top:1px dashed #e6e9ee;margin-top:6px}
 .plab{display:inline-block;font-size:10px;line-height:1.6;padding:0 7px;border-radius:9px;margin-bottom:5px}
@@ -255,7 +256,7 @@ var GRID_H = (A1-A0)/60*PXH;
 var LSKEY = 'sched_v1';
 
 /* 应用版本号：每次改动 +1；和 sw.js 里的缓存名 kebiao-vNN 保持一致 */
-var APP_VER = 'v29';
+var APP_VER = 'v30';
 var APP_DATE = '2026-11-27';
 
 /* ===================== 小工具 ===================== */
@@ -680,7 +681,7 @@ function renderWeekLabel(){
 /* ===================== 课程详情 ===================== */
 function slotRange(slot){ return min2hm(SLOT[slot-1][0])+' – '+min2hm(SLOT[slot-1][1]); }
 
-function courseBlock(c, day, label){
+function courseBlock(c, day, label, extra){
   var dt = dateOfWeekDay(viewWeek, day);
   var wk = viewWeek;
   var inThisWeek = c.weeks.indexOf(wk)>=0;
@@ -695,17 +696,48 @@ function courseBlock(c, day, label){
       (inThisWeek ? '本周（第'+wk+'周）有课' : '本周（第'+wk+'周）没有课')+'</div></div>' +
     '<div class="kv"><div class="k">教室</div><div class="v">'+(c.room?esc(c.room):'—')+'</div></div>' +
     '<div class="kv"><div class="k">老师</div><div class="v">'+(c.teacher?esc(c.teacher):'—')+'</div></div>' +
+    (extra || '') +
     '</div>';
 }
 
-/* 点一个格子：1 门课 → 直接详情；2 门课 → 冲突详情（优先的在上） */
+/* 把一个时段里的某一门课提到最前面（= 首页显示它），并记住 */
+function setPriority(day, slot, name){
+  var idx = -1, first = -1, i, c;
+  for(i = 0; i < COURSES.length; i++){
+    c = COURSES[i];
+    if(c.day !== day || c.slot !== slot) continue;
+    if(first < 0) first = i;
+    if(c.name === name) idx = i;
+  }
+  if(idx < 0 || idx === first) return false;
+  COURSES.splice(first, 0, COURSES.splice(idx, 1)[0]);
+  try{ localStorage.setItem(LSKEY_TBL, serializeTable()); }catch(e){}
+  return true;
+}
+
+/* 点一个格子：1 门课 → 直接详情；2 门课 → 冲突详情（优先的在上，可换） */
 function openCell(cell, day, slot){
   if(cell.length === 1){ showSheet(courseBlock(cell[0], day)); return; }
   var h = '<h3>'+DAYN[day]+' '+slotRange(slot)+'</h3>' +
-    '<div class="cftip">这个时段有两门课，课表首页显示的是优先级高的那门。</div>' +
-    courseBlock(cell[0], day, {text:'优先显示', cls:'p1'}) +
-    courseBlock(cell[1], day, {text:'同时段还有（低优先级）', cls:'p2'});
+    '<div class="cftip">这个时段有 '+cell.length+' 门课。课表首页只显示「优先显示」那门，' +
+    '想换就点下面的按钮，换完会记住。</div>';
+  cell.forEach(function(c, i){
+    var label = i===0 ? {text:'优先显示', cls:'p1'} : {text:'同时段还有', cls:'p2'};
+    var extra = i===0 ? '' :
+      '<div class="acts sm pri-btn"><button class="ghost" id="priBtn'+i+'">让「'+esc(c.name)+'」优先显示</button></div>';
+    h += courseBlock(c, day, label, extra);
+  });
   showSheet(h);
+  cell.forEach(function(c, i){
+    if(i === 0) return;
+    var btn = $('priBtn'+i);
+    if(btn) btn.onclick = function(){
+      if(setPriority(day, slot, c.name)){
+        toast('已把「'+c.name+'」设为优先显示');
+        openCell(cellGroups(day, slot), day, slot);
+      }
+    };
+  });
 }
 
 function weeksText(weeks){
