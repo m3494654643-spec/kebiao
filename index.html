@@ -64,18 +64,20 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 
 /* ---------- 网格 ---------- */
 #scroller{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
-.dhead{display:flex;position:sticky;top:0;z-index:7;background:#fff;border-bottom:1px solid #eceef1;min-height:40px}
+.dhead{display:flex;position:sticky;top:0;z-index:7;background:#fff;border-bottom:1px solid #eceef1;min-height:54px}
 .dhead .sp{flex:none;width:26px}
 .dhead .dh{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-width:0;padding:3px 0 4px}
-.dhead .dh b{font-size:11px;font-weight:600;color:#4a5058}
-.dhead .dh i{font-size:9px;color:#a0a6ae;font-style:normal;margin-top:1px}
+.dhead .dh b{font-size:14px;font-weight:600;color:#3c424a}
+.dhead .dh i{font-size:11px;color:#8b929b;font-style:normal;margin-top:2px}
 .dhead .dh.on b{color:#2f6feb}
 .dhead .dh.on i{color:#7fa4ee}
 .dhead .dh.today{background:#e6eeff}
-.dhead .dh .dl{display:block;margin-top:2px;font-size:7.4px;line-height:1.3;color:#fff;
-  background:#e8453c;border-radius:3px;padding:0 2px;white-space:nowrap;letter-spacing:-.2px}
+.dhead .dh .dl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  margin-top:2px;max-width:100%;font-size:8.6px;line-height:1.3;color:#d93a2b;font-weight:600;text-align:center;
+  word-break:break-all}
+.dhead .dh .dl.more{color:#e08a80;font-weight:400}
 
-.body{position:relative;width:100%}
+.body{margin-top:6px;position:relative;width:100%}
 .gutter{position:absolute;left:0;top:0;width:26px;bottom:0;font-size:9px;color:#b3b8bf}
 .gutter span{position:absolute;right:2px;transform:translateY(-50%);white-space:nowrap}
 .bands{position:absolute;left:26px;right:0;top:0;bottom:0}
@@ -249,15 +251,15 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 var SEM_START = new Date(2026,8,7);      // 2026-09-07 周一
 var TOTAL_WEEKS = 18;
 var PXH = 36;                            // 每小时像素
-var A0 = 7*60, A1 = 23*60;               // 07:00 – 23:00
+var A0 = 8*60, A1 = 23*60;               // 08:00 – 23:00
 var SLOT = [[480,580],[610,710],[840,940],[960,1060],[1140,1240]];
 var DAYN = ['','周一','周二','周三','周四','周五','周六','周日'];
 var GRID_H = (A1-A0)/60*PXH;
 var LSKEY = 'sched_v1';
 
 /* 应用版本号：每次改动 +1；和 sw.js 里的缓存名 kebiao-vNN 保持一致 */
-var APP_VER = 'v33';
-var APP_DATE = '2026-11-27';
+var APP_VER = 'v42';
+var APP_DATE = '2026-11-28';
 
 /* ===================== 小工具 ===================== */
 function pad(n){ return (n<10?'0':'')+n; }
@@ -307,36 +309,43 @@ var AI_PROMPT = [
   '',
   '【请只输出下面这种纯文本】不要解释，不要用代码块：',
   '',
-  '开始 2026-09-07',
-  '周数 18',
-  '周X 节次 课名 周次 教室 老师 [实验]',
+  '开始 2026-09-07        ← 只在截图里看得到日期时才写',
+  '周数 18                ← 看不出来就别写',
+  '周X 节次 课名 周次 教室 老师 [实验] [时间]',
   '',
   '一行 = 一次上课。上面那张卡片有两条上课时间，就要写两行。',
   '',
   '【规则】',
-  '1. 「开始」写学期第 1 周的周一（YYYY-MM-DD）。截图里没有就用 2026-09-07。',
-  '2. 「周数」写总周数，默认 18。',
-  '3. 周X 照抄卡片里的「周一～周日」。',
-  '4. 节次照抄「7-8节」里的 7-8；只写一节（如「9节」）就补成 9-10。',
+  '1. 只有截图里**真的能看到**学期第一周的日期时，才写一行「开始 YYYY-MM-DD」；看不到就不要写这一行，也**不要猜**。',
+  '2. 「周数」能看出总周数就写一行「周数 18」；看不出来就不写。',
+  '3. 周X 照抄卡片里的「周一～周日」，别按顺序猜（这张列表是乱序的，周六的课可能排在最前面）。',
+  '4. 节次照抄「7节-8节」里的 7-8；只写一节（如「9节」）就补成 9-10。',
   '5. 周次照抄前面的「1-4,6-16周」，只留数字和逗号：1-4,6-16。「4~6(双)」= 第 4、6 周，写 4,6。「2周」就写 2。',
   '6. 课名：去掉「（理论）」「（理论课）」；带「（实验）」「（上机）」的，去掉括号，并在这一行最后加一个词 实验。',
-  '7. 教室写「北1-105」这种，下划线换成横线，去掉「主校区」。卡片里没写就留空。',
+  '7. 教室照抄，只做两件事：下划线 _ 换成横线 -，去掉「主校区」。' +
+  '　郑大的教室一般长这样：南/北 + 楼号 + 三位数，比如「北1-105」「南4-403」；' +
+  '　也有用楼名缩写的，比如「物-603」是物理馆、「生-201」是生物馆——缩写别展开、别改，原样抄。卡片里没写就留空。',
   '8. 老师只写姓名，不要「教师:」三个字。',
   '9. 丢掉：课程号、学生人数、学分、双学位。',
   '10. 同一个「周X + 节次」出现多门课就是冲突，每一门都要写，一门一行，不要合并、不要只写第一门。',
   '11. 我可能发好几张截图，是同一份课表连着截的。合并成一份，只写一组开始/周数，同一条上课时间不要重复。',
-  '12. 看不清的写 ?，不要编。',
+  '12. 每一行最后可以再抄一遍这条的上课时间（原样抄，如 16:00~17:40），我用来核对节次有没有抄错。',
+  '13. 看不清的写 ?，不要编。',
   '',
   '【交卷前自检】',
   '- 每行是不是「周X 节次 课名 周次 教室 老师」这个顺序？',
   '- 每张卡片里的每一条「X周 周Y Z节」都写了吗？同格的冲突课有没有漏？',
-  '- 有没有把「16:00-17:40」当节次、把「学生: 87人」当周次或教室？'
+  '- 有没有把「16:00-17:40」当节次、把「学生: 87人」当周次或教室？',
+  '- 教室的缩写有没有被改错？「物-603」「生-201」要原样留着，别展开成「物理馆-603」；' +
+  '「南4-403」「北1-105」这种也要原样，别自己补字。',
+  '- 每一行的「周X」真的照着卡片上的字抄了吗？这张列表不是按周一到周日排的。'
 ].join('\n');
 
 var DOW_TXT = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 var SLOT_TXT = ['1-2', '3-4', '5-6', '7-8', '9-10'];
 var SLOT_IDX = { '1': 1, '2': 1, '3': 2, '4': 2, '5': 3, '6': 3, '7': 4, '8': 4, '9': 5, '10': 5 };
 var WEEK_RE = /^\d{1,2}(?:\s*[-~～—]\s*\d{1,2})?(?:\s*[,，、]\s*\d{1,2}(?:\s*[-~～—]\s*\d{1,2})?)*(?:单|双)?$/;
+var TIME_RE = /^(\d{1,2})[:：](\d{2})\s*[-~～—]\s*(\d{1,2})[:：](\d{2})$/;
 var ROOM_RE = /[楼室馆厅场厦堂]|中心|[南北东西]\d|[A-Za-z]\d|\d+\s*[-_]\s*\d+/;
 
 /* "1-4,6-16" / "4,6(双)" / "1-16单" -> [1,2,3,...] */
@@ -374,8 +383,22 @@ function weeksCompact(list){
   return out.join(',');
 }
 
+/** 教室号像不像：郑大是「楼号 + 三位数」→ 北1-105 / 北3-309 / 材-606 / 物-603；
+ *  场地类没有数字（中心体育场、机房、音乐厅）。返回空字符串 = 没问题。 */
+function roomIssue(r){
+  if(!r) return '';
+  if(!/[0-9]/.test(r)){
+    if(/^(体育场|体育馆|操场|田径场|运动场|机房|实验室|礼堂|报告厅|活动室|会议室|音乐厅|中心|馆|场)/.test(r)) return '';
+    return '教室「' + r + '」可能有误，核对一下';
+  }
+  var m = r.match(/([0-9]+)$/);
+  var n = m ? m[1].length : 0;
+  if(n === 3) return '';
+  return '教室「' + r + '」可能有误，核对一下';
+}
+
 function parseTable(txt){
-  var res = { semStart: '', weeks: 0, courses: [], errors: [] };
+  var res = { semStart: '', weeks: 0, courses: [], errors: [], warns: [] };
   var lines = String(txt || '').split(/\r?\n/);
   for(var i = 0; i < lines.length; i++){
     var raw = lines[i].trim();
@@ -412,8 +435,12 @@ function parseTable(txt){
     if(!weeks.length){ res.errors.push({ line: i + 1, msg: '周次「' + tk[wi] + '」看不懂' }); continue; }
 
     var rest = tk.slice(wi + 1);
-    var tag = '';
-    if(rest.length && /^(实验|实验课|lab)$/i.test(rest[rest.length - 1])){ tag = '实验'; rest.pop(); }
+    var tag = '', tm = '';
+    /* 先把「时间」和「实验」标记从尾部挑掉，剩下的才是教室 / 老师 */
+    for(var q = rest.length - 1; q >= 0; q--){
+      if(TIME_RE.test(rest[q])){ if(!tm) tm = rest[q]; rest.splice(q, 1); continue; }
+      if(/^(实验|实验课|lab)$/i.test(rest[q])){ tag = '实验'; rest.splice(q, 1); }
+    }
     /* 课名里带「（实验）」「（上机）」的也认成实验课，括号去掉 */
     var mTag = name.match(/^(.+?)\s*[（(]\s*(实验|实验课|上机|实验课)\s*[）)]\s*$/);
     if(mTag){ tag = '实验'; name = mTag[1].trim(); }
@@ -421,6 +448,12 @@ function parseTable(txt){
     name = name.replace(/\s*[（(]\s*(理论|理论课|讲授课)\s*[）)]\s*$/, '').trim();
     if(!name){ res.errors.push({ line: i + 1, msg: '课名是空的' }); continue; }
     var room = '', teacher = '';
+    /* 「北1 40」「物 603」这种被空格拆开的，粘回去 */
+    if(rest.length >= 2 && /^[0-9]{2,4}$/.test(rest[1]) &&
+       (/^[南北东西][0-9]{1,2}$/.test(rest[0]) || /^(物|生|化|理|数|文|外|信|机|电|计|图|体|艺|综|实|农|医)$/.test(rest[0]))){
+      rest[0] = rest[0] + '-' + rest[1];
+      rest.splice(1, 1);
+    }
     /* AI 有时把「主校区」单独写成一列，直接丢掉 */
     while(rest.length && /^(主校区|分校区|校区|东校区|西校区|南校区|北校区|新校区)$/.test(rest[0])) rest.shift();
     if(rest.length >= 2){ room = rest[0]; teacher = rest[1]; }
@@ -431,9 +464,47 @@ function parseTable(txt){
     room = room.replace(/主校区/g, '').replace(/_/g, '-').replace(/\s+/g, '').trim();
     teacher = teacher.trim();
 
+    /* 时间 vs 节次：8:00/10:10/14:00/16:00/19:00 分别对应 1/3/5/7/9 节 */
+    if(tm){
+      var tmm = tm.match(TIME_RE);
+      var stMin = (+tmm[1]) * 60 + (+tmm[2]);
+      var guess = 0, kk;
+      for(kk = 0; kk < 5; kk++){ if(SLOT[kk][0] === stMin){ guess = kk + 1; break; } }
+      if(!guess){
+        res.warns.push({ line: i + 1, msg: '时间「' + tm + '」对不上任何一节（应该是 8:00 / 10:10 / 14:00 / 16:00 / 19:00 开始）' });
+      } else if(guess !== slot){
+        res.warns.push({ line: i + 1, msg: '时间是 ' + tm + '，对应第 ' + SLOT_TXT[guess - 1] + ' 节，但节次写的是「' + tk[1] + '」' });
+      }
+    }
+
     res.courses.push({ day: day, slot: slot, name: name, weeks: weeks,
-                       room: room, teacher: teacher, kind: tag ? 'lab' : '', tag: tag });
+                       room: room, teacher: teacher, kind: tag ? 'lab' : '', tag: tag,
+                       line: i + 1 });
   }
+
+  /* ===== 导入自检：把「能跑但可疑」的地方挑出来 ===== */
+  var TW = res.weeks || TOTAL_WEEKS || 18;
+  var seenCell = {};
+  res.courses.forEach(function(c){
+    var maxW = 0;
+    c.weeks.forEach(function(w){ if(w > maxW) maxW = w; });
+    if(maxW > TW) res.warns.push({ line: c.line, msg: '周次到第 ' + maxW + ' 周，超过总周数 ' + TW });
+    if(/学生|人数|人$/.test(c.room)) res.warns.push({ line: c.line, msg: '教室「' + c.room + '」看着是人数，不是教室' });
+    else {
+      var ri = roomIssue(c.room);
+      if(ri) res.warns.push({ line: c.line, msg: ri });
+    }
+    if(/^[0-9]+$/.test(c.teacher)) res.warns.push({ line: c.line, msg: '老师「' + c.teacher + '」是个数字，可能教室被空格拆开了' });
+    if(!c.weeks.length) res.warns.push({ line: c.line, msg: '这一行没有周次' });
+    if(c.name.indexOf('?') >= 0 || c.room.indexOf('?') >= 0 || c.teacher.indexOf('?') >= 0)
+      res.warns.push({ line: c.line, msg: '这一行里有「?」，说明 AI 没看清' });
+    var key = c.day + '|' + c.slot + '|' + c.name + '|' + c.weeks.join(',');
+    if(seenCell[key]) res.warns.push({ line: c.line, msg: '和第 ' + seenCell[key] + ' 行完全重复（同一格同一门课）' });
+    else seenCell[key] = c.line;
+  });
+  if(res.courses.length && res.courses.length < 8)
+    res.warns.push({ line: 0, msg: '只解析出 ' + res.courses.length + ' 行课，是不是截图漏了？' });
+
   return res;
 }
 
@@ -624,10 +695,14 @@ function renderGrid(){
   for(d=1; d<=7; d++){
     var dt2 = dateOfWeekDay(viewWeek, d);
     var isToday = dstr(dt2)===dstr(today);
-    var nd = deadlinesOn(dstr(dt2)).length;
+    var dls = deadlinesOn(dstr(dt2));
+    var dlHtml = '';
+    dls.slice(0, 2).forEach(function(x){
+      dlHtml += '<span class="dl" title="' + esc(x.title || '截止日') + '">' + esc(x.title || '截止日') + '</span>';
+    });
+    if(dls.length > 2) dlHtml += '<span class="dl more">+' + (dls.length - 2) + '</span>';
     html += '<div class="dh'+(isToday?' today on':'')+'" data-i="'+d+'"><b>'+DAYN[d]+'</b><i>'+
-            (dt2.getMonth()+1)+'/'+dt2.getDate()+'</i>'+
-            (nd ? '<span class="dl">截止日</span>' : '')+'</div>';
+            (dt2.getMonth()+1)+'/'+dt2.getDate()+'</i>'+ dlHtml +'</div>';
   }
   dh.innerHTML = html;
   for(d=1; d<=7; d++){
@@ -1517,16 +1592,17 @@ function openTblOut(){
 function openTblIn(){
   showSheet(
     '<h3>导入课表</h3>' +
-    '<div class="hint" style="margin:-4px 0 10px">粘贴课表文字。第一行可写 <b>开始 2026-09-07</b>（本学期第一周的周一），第二行写 <b>周数 18</b>，下面一行一门课：</div>' +
+    '<div class="hint" style="margin:-4px 0 10px">粘贴课表文字，一行一门课：</div>' +
     '<div class="hint" style="margin:-6px 0 10px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.7;background:#f7f8fa;padding:8px 10px;border-radius:8px">周一 1-2 某某课 1-16 某某教室 某某老师<br>周一 3-4 某某课 1-8,10-16 某某教室 某某老师<br>周一 5-6 某某课 1-4,6-16 某某教室 某某老师 实验</div>' +
     '<textarea class="bkbox" id="tbIn" placeholder="粘贴到这里…"></textarea>' +
     '<div id="tbPrev" class="hint"></div>' +
     '<div class="acts sm"><button class="ghost" id="tbCheck">检查</button><button class="primary" id="tbGo" disabled>替换课表</button></div>' +
-    '<div class="hint">「检查」只做解析，不会动现在的课表。同一格里有两门课时，写在前面那行优先显示。</div>' +
+    '<div class="hint">「检查」只做解析，不会动现在的课表。同一格里有两门课时，写在前面那行优先显示；' +
+    '想换哪门显示，点开那一格就能换。</div>' +
     '<div class="acts sm"><button class="ghost" id="tbAi">不会弄？复制「给 AI 的话」</button></div>' +
     '<div class="acts sm"><button class="ghost" id="tbReset">清空课表</button></div>'
   );
-  var pending = null;
+  var pending = null, pendingSrc = '';
 
   $('tbAi').onclick = function(){ copyText(AI_PROMPT); };
 
@@ -1540,7 +1616,11 @@ function openTblIn(){
   };
 
   $('tbCheck').onclick = function(){
-    var r = parseTable($('tbIn').value);
+    var src = $('tbIn').value;
+    var hasStart = /^[ \t]*(开始|起始|开学|学期开始)/m.test(src);
+    if(!hasStart){ src = '开始 ' + dstr(SEM_START) + '\n' + src; }
+    pendingSrc = src;
+    var r = parseTable(src);
     pending = r;
     var box = $('tbPrev');
     if(!r.courses.length){
@@ -1550,7 +1630,7 @@ function openTblIn(){
       return;
     }
     var html = '<span style="color:#2a7a3b">解析出 <b>' + r.courses.length + '</b> 行课</span>';
-    if(r.semStart) html += '，学期开始 ' + r.semStart;
+    if(r.semStart) html += '，学期开始 ' + r.semStart + (hasStart ? '（文本里写的）' : '');
     if(r.weeks) html += '，共 ' + r.weeks + ' 周';
     if(r.errors.length){
       html += '<br><span style="color:#c0392b">有 ' + r.errors.length + ' 行看不懂，会被跳过：</span>';
@@ -1559,6 +1639,15 @@ function openTblIn(){
       });
       if(r.errors.length > 5) html += '<br><span style="color:#c0392b">…还有 ' + (r.errors.length - 5) + ' 行</span>';
     }
+    if(r.warns && r.warns.length){
+      html += '<br><span style="color:#b26a00">⚠ 有 ' + r.warns.length + ' 处可疑，建议对着截图核一下：</span>';
+      r.warns.slice(0, 6).forEach(function(w){
+        html += '<br><span style="color:#b26a00">' + (w.line ? '第 ' + w.line + ' 行：' : '') + esc(w.msg) + '</span>';
+      });
+      if(r.warns.length > 6) html += '<br><span style="color:#b26a00">…还有 ' + (r.warns.length - 6) + ' 处</span>';
+    }
+    html += '<br><span style="color:#8b929b">AI 识别出来的文字可能不准（周几、教室最容易错），' +
+           '导入后请自己扫一眼；有错就改文字再导入一遍，或者让 AI 重新核对。</span>';
     box.innerHTML = html;
     $('tbGo').disabled = false;
   };
@@ -1566,7 +1655,7 @@ function openTblIn(){
   $('tbGo').onclick = function(){
     if(!pending || !pending.courses.length) return;
     var ok = pending.courses.length;
-    applyTable($('tbIn').value);
+    applyTable(pendingSrc || $('tbIn').value);
     try{ localStorage.setItem(LSKEY_TBL, serializeTable()); }catch(e){}
     hideSheet();
     viewWeek = clamp(weekOf(today), 1, TOTAL_WEEKS);
