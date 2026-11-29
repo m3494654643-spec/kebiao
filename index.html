@@ -61,6 +61,9 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .howto .step b{display:block;font-size:13.5px;color:#1f2328}
 .howto .step span b{display:inline;font-size:inherit;color:inherit}
 .howto .step span{display:block;font-size:11.5px;color:#6b727b;line-height:1.55;margin-top:2px}
+.howwarn{margin:0 0 12px;padding:9px 11px;border-radius:9px;background:#fff4ef;
+  border:1px solid #ffd6c4;font-size:11.5px;color:#8a3b1e;line-height:1.6}
+.howwarn b{color:#c2410c}
 
 /* ---------- 网格 ---------- */
 #scroller{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
@@ -258,7 +261,7 @@ var GRID_H = (A1-A0)/60*PXH;
 var LSKEY = 'sched_v1';
 
 /* 应用版本号：每次改动 +1；和 sw.js 里的缓存名 kebiao-vNN 保持一致 */
-var APP_VER = 'v48';
+var APP_VER = 'v49';
 var APP_DATE = '2026-11-28';
 
 /* ===================== 小工具 ===================== */
@@ -1563,16 +1566,17 @@ function openIconSheet(){
     '<h3>怎么导入我的课表</h3>' +
     '<div class="howto">' +
       '<div class="step"><i>1</i><div><b>「遇见郑大」→ 课表 → 右上角「全部课程」</b>' +
-        '<span>手机会直接列出所有课，每门课下面一行一次上课（周次 + 周几 + 第几节 + 教室 + 老师）。' +
-        '电脑上就是教务系统的课表页，切到 <b>已安排</b> 也看得到同样的内容。</span></div></div>' +
-      '<div class="step"><i>2</i><div><b>按你自己的习惯截 2~3 张</b>' +
-        '<span>一屏一屏往下滚着截，每张能看清 <b>2~3 门课</b> 就够，总共 2~3 张也够用。' +
-        '别用一张特别长的拼接截图——图太长会被压缩，字会糊掉，AI 反而认不准。' +
-        '截多几张没关系，AI 会把它们合成一份。</span></div></div>' +
+        '<span>这里会直接列出所有课，每门课下面一行一次上课（周次 + 周几 + 第几节 + 教室 + 老师）。</span></div></div>' +
+      '<div class="step"><i>2</i><div><b>分开截好几张，别截长图</b>' +
+        '<span>课多，一屏截不完，就<b>一屏一屏分开截</b>，每张清清楚楚的。' +
+        '千万别用「滚动截图 / 长截图」拼成一张——图太长会被压缩，字全糊，AI 反而认不准。' +
+        '截四五张、七八张都没关系，AI 会把它们合成一份。</span></div></div>' +
       '<div class="step"><i>3</i><div><b>把截图和下面这段话发给 AI</b>' +
-        '<span>DeepSeek、豆包、Kimi、通义都行。AI 会回你一段纯文字，' +
-        '复制那段文字，回这里点「导入课表」粘贴进去。</span></div></div>' +
+        '<span>DeepSeek、豆包、Kimi、通义都行。它会回你一段纯文字，复制那段文字，回这里粘贴进去。</span></div></div>' +
     '</div>' +
+    '<div class="howwarn">⚠️ <b>AI 识别不一定准</b><br>' +
+      '周几、第几节、教室这几样最容易错。导进来之后<b>自己对着截图扫一眼</b>，' +
+      '发现不对就改那段文字再导入一次，或者让 AI 重新核对一遍。</div>' +
     '<div class="acts sm"><button class="primary" id="howCopy">复制「给 AI 的话」</button></div>' +
     '<div class="acts sm"><button class="ghost" id="howGo">去导入课表</button></div>'
   );
