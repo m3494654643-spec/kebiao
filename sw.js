@@ -1,5 +1,6 @@
 /* 课表 PWA 离线缓存 */
-var CACHE = 'kebiao-v49';
+/* 缓存名的数字 = index.html 里的 BUILD（内部构建号），改版时一起 +1 */
+var CACHE = 'kebiao-b50';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png','./icon-512-maskable.png'];
 
 self.addEventListener('install', function(e){
