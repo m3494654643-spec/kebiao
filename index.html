@@ -139,6 +139,18 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .fld label{display:block;font-size:11px;color:#8a9099;margin-bottom:4px}
 .fld input{width:100%;height:38px;border:1px solid #e2e5ea;border-radius:9px;padding:0 11px;font-size:14px;background:#fafbfc;outline:none;color:#1f2328;-webkit-appearance:none}
 .fld input:focus{border-color:#b9cdf5;background:#fff}
+.fld select{width:100%;height:38px;border:1px solid #e2e5ea;border-radius:9px;padding:0 8px;font-size:14px;background:#fafbfc;outline:none;color:#1f2328}
+.fld select:focus{border-color:#b9cdf5;background:#fff}
+.ck{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13.5px;color:#3a4149}
+.ck input{width:18px;height:18px;margin:0}
+.clist{max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;margin:0 0 10px}
+.cgrp{margin-bottom:12px}
+.cgrp h4{margin:0 0 5px;font-size:13.5px;color:#1f2328;font-weight:600}
+.cgrp h4 em{font-style:normal;font-weight:400;font-size:11px;color:#8b929b;margin-left:6px}
+.crow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e8ebf0;border-radius:9px;
+  background:#fafbfc;font-size:12.5px;color:#3a4149;margin-bottom:6px;cursor:pointer}
+.crow b{font-weight:600;color:#1f2328}
+.crow .ct{margin-left:auto;color:#8b929b;font-size:11.5px}
 .frow{display:flex;gap:10px}
 .frow .fld{flex:1}
 .acts button:disabled{opacity:.42}
@@ -267,9 +279,9 @@ var LSKEY = 'sched_v1';
     BUILD 51 显示 v11…… 早期内部 v1~v49 已作废，对外从 v10 起编。
   · CACHE —— sw.js 的缓存名，也用 BUILD 拼，避免和老缓存撞名。
 */
-var BUILD = 50;
+var BUILD = 53;
 var APP_VER = 'v' + (BUILD - 40);
-var APP_DATE = '2026-11-29';
+var APP_DATE = '2026-12-01';
 
 /* ===================== 小工具 ===================== */
 function pad(n){ return (n<10?'0':'')+n; }
@@ -309,13 +321,13 @@ var AI_PROMPT = [
   '',
   '【卡片长这样】',
   '  342063-001                        ← 课程号，丢掉',
-  '  数据库原理                         ← 课名',
+  '  某某课程                           ← 课名',
   '  1-4,6-16周 周一 1-2节 8:00-9:40   ← 一条上课时间',
-  '  主校区 北1_105                     ← 教室',
-  '  教师: 冯翠翠                       ← 老师',
+  '  主校区 北1_101                     ← 教室',
+  '  教师: 某老师                       ← 老师',
   '  15周 周日 7-8节 16:00-17:40        ← 这门课的第二次上课',
-  '  主校区 北1_105',
-  '  教师: 冯翠翠   学生: 87人           ← 人数，丢掉',
+  '  主校区 北1_101',
+  '  教师: 某老师   学生: 87人           ← 人数，丢掉',
   '',
   '【请只输出下面这种纯文本】不要解释，不要用代码块：',
   '',
@@ -333,8 +345,8 @@ var AI_PROMPT = [
   '5. 周次照抄前面的「1-4,6-16周」，只留数字和逗号：1-4,6-16。「4~6(双)」= 第 4、6 周，写 4,6。「2周」就写 2。',
   '6. 课名：去掉「（理论）」「（理论课）」；带「（实验）」「（上机）」的，去掉括号，并在这一行最后加一个词 实验。',
   '7. 教室照抄，只做两件事：下划线 _ 换成横线 -，去掉「主校区」。' +
-  '　郑大的教室一般长这样：南/北 + 楼号 + 三位数，比如「北1-105」「南4-403」；' +
-  '　也有用楼名缩写的，比如「物-603」是物理馆、「生-201」是生物馆——缩写别展开、别改，原样抄。卡片里没写就留空。',
+  '　郑大的教室一般长这样：南/北 + 楼号 + 三位数，比如「北1-101」「南4-401」；' +
+  '　也有用楼名缩写的，比如「物-601」是物理馆、「生-201」是生物馆——缩写别展开、别改，原样抄。卡片里没写就留空。',
   '8. 老师只写姓名，不要「教师:」三个字。',
   '9. 丢掉：课程号、学生人数、学分、双学位。',
   '10. 同一个「周X + 节次」出现多门课就是冲突，每一门都要写，一门一行，不要合并、不要只写第一门。',
@@ -344,16 +356,16 @@ var AI_PROMPT = [
   '',
   '【空格怎么放，这点很重要】',
   '- 每一行里，字段之间只放**一个半角空格**。不要全角空格，不要为了对齐多打空格。',
-  '- 教室号内部不能有空格：写「北1-105」「材-606」「物-603」，不要写「北 1-105」「材 - 606」。',
+  '- 教室号内部不能有空格：写「北1-101」「材-601」「物-601」，不要写「北 1-105」「材 - 606」。',
   '- 周次内部不能有空格：写「1-4,6-16」，不要写「1 - 4 , 6 - 16」。',
-  '- 课名里的空格去掉：写「Python编程基础」，不要写「Python 编程基础」。',
+  '- 课名里的空格去掉：写「某某编程」，不要写「某某 编程」。',
   '- 一行写完就换行，不要折行、不要缩进、不要加序号或圆点。',
   '【交卷前自检】',
   '- 每行是不是「周X 节次 课名 周次 教室 老师」这个顺序？',
   '- 每张卡片里的每一条「X周 周Y Z节」都写了吗？同格的冲突课有没有漏？',
   '- 有没有把「16:00-17:40」当节次、把「学生: 87人」当周次或教室？',
-  '- 教室的缩写有没有被改错？「物-603」「生-201」要原样留着，别展开成「物理馆-603」；' +
-  '「南4-403」「北1-105」这种也要原样，别自己补字。',
+  '- 教室的缩写有没有被改错？「物-601」「生-201」要原样留着，别展开成「物理馆-603」；' +
+  '「南4-401」「北1-101」这种也要原样，别自己补字。',
   '- 每一行的「周X」真的照着卡片上的字抄了吗？这张列表不是按周一到周日排的。',
   '- 有没有多打空格？教室号、周次、课名里面都不该有空格。'
 ].join('\n');
@@ -400,8 +412,8 @@ function weeksCompact(list){
   return out.join(',');
 }
 
-/** 教室号像不像：郑大是「楼号 + 三位数」→ 北1-105 / 北3-309 / 材-606 / 物-603；
- *  场地类没有数字（中心体育场、机房、音乐厅）。返回空字符串 = 没问题。 */
+/** 教室号像不像：郑大是「楼号 + 三位数」→ 北1-101 / 北3-301 / 材-601 / 物-601；
+ *  场地类没有数字（体育馆、机房、音乐厅）。返回空字符串 = 没问题。 */
 function roomIssue(r){
   if(!r) return '';
   if(!/[0-9]/.test(r)){
@@ -445,7 +457,7 @@ function parseTable(txt){
     var wi = -1;
     for(var j = 2; j < tk.length; j++){ if(WEEK_RE.test(tk[j])){ wi = j; break; } }
     if(wi < 0){
-      /* 周次被粘在课名后面了，比如「微积分A（I）5」，从第一次出现数字的地方切开 */
+      /* 周次被粘在课名后面了，比如「某某课5」，从第一次出现数字的地方切开 */
       for(var j2 = 2; j2 < tk.length; j2++){
         var mg = tk[j2].match(/^(\D.*?)(\d{1,2}(?:[-~,，]\d{1,2})*)$/);
         if(mg && WEEK_RE.test(mg[2])){ tk.splice(j2, 1, mg[1], mg[2]); wi = j2 + 1; break; }
@@ -810,6 +822,10 @@ function courseBlock(c, day, label, extra){
 }
 
 /* 把一个时段里的某一门课提到最前面（= 首页显示它），并记住 */
+function persistTable(){
+  try{ localStorage.setItem(LSKEY_TBL, serializeTable()); }catch(e){}
+}
+
 function setPriority(day, slot, name){
   var idx = -1, first = -1, i, c;
   for(i = 0; i < COURSES.length; i++){
@@ -820,27 +836,47 @@ function setPriority(day, slot, name){
   }
   if(idx < 0 || idx === first) return false;
   COURSES.splice(first, 0, COURSES.splice(idx, 1)[0]);
-  try{ localStorage.setItem(LSKEY_TBL, serializeTable()); }catch(e){}
+  persistTable();
   return true;
 }
 
 /* 点一个格子：1 门课 → 直接详情；2 门课 → 冲突详情（优先的在上，可换） */
 function openCell(cell, day, slot){
-  if(cell.length === 1){ showSheet(courseBlock(cell[0], day)); return; }
-  var h = '<h3>'+DAYN[day]+' '+slotRange(slot)+'</h3>' +
+  var h;
+  if(cell.length === 1){
+    h = courseBlock(cell[0], day, null, editRow(cell[0], 0, false));
+    showSheet(h);
+    bindCellButtons([cell[0]], day, slot);
+    return;
+  }
+  h = '<h3>'+DAYN[day]+' '+slotRange(slot)+'</h3>' +
     '<div class="cftip">这个时段有 '+cell.length+' 门课。课表首页只显示「优先显示」那门，' +
     '想换就点下面的按钮，换完会记住。</div>';
   cell.forEach(function(c, i){
     var label = i===0 ? {text:'优先显示', cls:'p1'} : {text:'同时段还有', cls:'p2'};
-    var extra = i===0 ? '' :
-      '<div class="acts sm pri-btn"><button class="ghost" id="priBtn'+i+'">让「'+esc(c.name)+'」优先显示</button></div>';
-    h += courseBlock(c, day, label, extra);
+    h += courseBlock(c, day, label, editRow(c, i, i !== 0));
   });
   showSheet(h);
+  bindCellButtons(cell, day, slot);
+}
+
+/* 详情里那排按钮：修改 / 删除 / 设为优先 */
+function editRow(c, i, withPri){
+  return '<div class="acts sm" style="margin-top:10px">' +
+      '<button class="ghost" id="cEd'+i+'">修改</button>' +
+      (withPri ? '<button class="ghost" id="priBtn'+i+'">设为优先</button>' : '') +
+      '<button class="ghost" id="cDel'+i+'">删除</button>' +
+    '</div>';
+}
+
+function bindCellButtons(cell, day, slot){
   cell.forEach(function(c, i){
-    if(i === 0) return;
-    var btn = $('priBtn'+i);
-    if(btn) btn.onclick = function(){
+    var b = $('cEd'+i);
+    if(b) b.onclick = function(){ openCourseForm(c, false); };
+    var d = $('cDel'+i);
+    if(d) d.onclick = function(){ delCourse(c); };
+    var p = $('priBtn'+i);
+    if(p) p.onclick = function(){
       if(setPriority(day, slot, c.name)){
         toast('已把「'+c.name+'」设为优先显示');
         openCell(cellGroups(day, slot), day, slot);
@@ -848,6 +884,122 @@ function openCell(cell, day, slot){
     };
   });
 }
+
+/* ===================== 课程：编辑 / 新增 / 删除 ===================== */
+function openCourseForm(c, isNew){
+  var e = c || {};
+  var dowOpts = '';
+  for(var d = 1; d <= 7; d++){
+    dowOpts += '<option value="'+d+'"'+((e.day||1)===d?' selected':'')+'>'+DAYN[d]+'</option>';
+  }
+  var slotOpts = '';
+  for(var s = 1; s <= 5; s++){
+    slotOpts += '<option value="'+s+'"'+((e.slot||1)===s?' selected':'')+'>'+
+      '第'+((s-1)*2+1)+'-'+((s-1)*2+2)+'节 '+min2hm(SLOT[s-1][0])+'–'+min2hm(SLOT[s-1][1])+'</option>';
+  }
+  var weekTxt = isNew ? '1-'+TOTAL_WEEKS : weeksCompact(e.weeks || []);
+
+  showSheet(
+    '<h3>'+(isNew ? '加一门课' : '修改这门课')+'</h3>' +
+    '<div class="fld"><label>课名</label><input id="cName" type="text" value="'+esc(e.name||'')+'" placeholder="课程名称"></div>' +
+    '<div class="fld"><label>周几</label><select id="cDow">'+dowOpts+'</select></div>' +
+    '<div class="fld"><label>节次</label><select id="cSlot">'+slotOpts+'</select></div>' +
+    '<div class="fld"><label>周次</label><input id="cWeeks" type="text" value="'+esc(weekTxt)+'" placeholder="比如 1-16 或 1-4,6-16"></div>' +
+    '<div class="frow">' +
+      '<div class="fld"><label>教室（可不填）</label><input id="cRoom" type="text" value="'+esc(e.room||'')+'" placeholder="比如 北1-101"></div>' +
+      '<div class="fld"><label>老师（可不填）</label><input id="cTeacher" type="text" value="'+esc(e.teacher||'')+'" placeholder="某老师"></div>' +
+    '</div>' +
+    '<label class="ck"><input type="checkbox" id="cLab"'+(e.tag?' checked':'')+'><span>这是实验课（卡片左上角显示「实验」）</span></label>' +
+    '<div class="acts">' +
+      (isNew
+        ? '<button class="ghost" id="cCancel">取消</button><button class="primary" id="cSave">加进去</button>'
+        : '<button class="danger" id="cRemove">删除这门课</button><button class="primary" id="cSave">保存</button>') +
+    '</div>' +
+    '<div class="hint">同一门课有好几次上课，就分成几行分别加；同一格里放两门课，谁在上面谁优先显示。</div>'
+  );
+
+  if(!isNew) $('cCancel') && ($('cCancel').onclick = hideSheet);
+  $('cSave').onclick = function(){
+    var name = $('cName').value.trim();
+    if(!name){ toast('课名不能空着'); return; }
+    var weeks = parseWeeks($('cWeeks').value);
+    if(!weeks.length){ toast('周次看不懂，写成 1-16 或 1-4,6-16 这种'); return; }
+    var obj = {
+      day: parseInt($('cDow').value, 10),
+      slot: parseInt($('cSlot').value, 10),
+      name: name,
+      weeks: weeks,
+      room: ($('cRoom').value || '').trim(),
+      teacher: ($('cTeacher').value || '').trim(),
+      tag: $('cLab').checked ? '实验' : null
+    };
+    if(isNew){
+      obj.line = 0;
+      COURSES.push(obj);
+    }else{
+      e.day = obj.day; e.slot = obj.slot; e.name = obj.name; e.weeks = obj.weeks;
+      e.room = obj.room; e.teacher = obj.teacher; e.tag = obj.tag;
+    }
+    persistTable();
+    hideSheet();
+    toast(isNew ? '已加：'+DAYN[obj.day]+' '+name : '已保存：'+name);
+  };
+  if(!isNew && $('cRemove')) $('cRemove').onclick = function(){ delCourse(e); };
+}
+
+function delCourse(c){
+  var idx = COURSES.indexOf(c);
+  if(idx < 0) return;
+  COURSES.splice(idx, 1);
+  persistTable();
+  hideSheet();
+  toast('已删除「'+c.name+'」', true, function(){
+    COURSES.splice(idx, 0, c);
+    persistTable(); renderAll(); toast('已恢复');
+  });
+}
+
+/* 课程总览：按课名分组，列出所有课，可点开修改，也能加课 */
+function openCourseList(){
+  var html = '<h3>所有课程</h3>';
+  if(!COURSES.length){
+    html += '<div class="stat">还没有课。点下面的按钮加一门，或者去导入课表。</div>';
+  }else{
+    var groups = {}, order = [];
+    COURSES.forEach(function(c){
+      if(!groups[c.name]){ groups[c.name] = []; order.push(c.name); }
+      groups[c.name].push(c);
+    });
+    order.sort(function(a, b){ return a.localeCompare(b, 'zh'); });
+    html += '<div class="stat">一共 <b>'+order.length+'</b> 门课。点任意一行就能改。</div>';
+    html += '<div class="clist">';
+    order.forEach(function(nm){
+      var list = groups[nm].slice().sort(function(a, b){ return a.day - b.day || a.slot - b.slot; });
+      html += '<div class="cgrp"><h4>'+esc(nm)+'</h4>';
+      list.forEach(function(c){
+        var i = COURSES.indexOf(c);
+        html += '<div class="crow" data-i="'+i+'">' +
+          '<b>'+DAYN[c.day]+'</b> 第'+((c.slot-1)*2+1)+'-'+((c.slot-1)*2+2)+'节' +
+          (c.room ? '　'+esc(c.room) : '') +
+          '<span class="ct">'+weeksCompact(c.weeks)+' 周</span></div>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  html += '<div class="acts"><button class="primary" id="cAdd">＋ 加一门课</button></div>';
+  html += '<div class="hint">同一门课每次上课都单独存一条；改完自动写回课表，打开就是新的。</div>';
+  showSheet(html);
+
+  Array.prototype.forEach.call(sheet.querySelectorAll('.crow'), function(el){
+    bindTap(el, function(){
+      var c = COURSES[parseInt(el.getAttribute('data-i'), 10)];
+      if(c) openCourseForm(c, false);
+    });
+  });
+  $('cAdd').onclick = function(){ openCourseForm(null, true); };
+}
+
 
 function weeksText(weeks){
   var arr = weeks.slice().sort(function(a,b){ return a-b; });
@@ -1387,6 +1539,8 @@ function openMenu(){
   var n = EVENTS.length, m = DEADLINES.length;
   var t = dstr(today);
   var due = DEADLINES.filter(function(x){ return (x.date||'') >= t; }).length;
+  var seen = {}, kinds = 0;
+  COURSES.forEach(function(c){ if(!seen[c.name]){ seen[c.name] = 1; kinds++; } });
   showSheet(
     '<h3>数据</h3>' +
     '<div class="stat">这台手机上现在有 <b>'+n+'</b> 条日程、<b>'+m+'</b> 个截止日。</div>' +
@@ -1406,6 +1560,8 @@ function openMenu(){
       '<button class="ghost" id="mIn">恢复日程</button>' +
       '<button class="ghost" id="tOut">导出课表</button>' +
       '<button class="ghost" id="tClr">清空课表</button>' +
+      '<button class="ghost" id="tIn">导入课表</button>' +
+      '<button class="ghost" id="mCl">课程总览'+(kinds?'（'+kinds+' 门）':'')+'</button>' +
       '<button class="ghost" id="mDl">截止日总览'+(due ? '（'+due+' 个）' : '')+'</button>' +
       '<button class="ghost" id="mIcon">App 图标</button>' +
     '</div>' +
@@ -1414,6 +1570,8 @@ function openMenu(){
     '<div class="vnote">要拿最新版：删掉桌面快捷方式，再从浏览器「添加到桌面」。</div>'
   );
   $('mDl').onclick = function(){ openDeadlineList(false); };
+  $('mCl').onclick = openCourseList;
+  $('tIn').onclick = openTblIn;
   $('mOut').onclick = openBackupOut;
   $('mIn').onclick = openBackupIn;
   $('tOut').onclick = openTblOut;
