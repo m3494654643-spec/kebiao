@@ -279,7 +279,7 @@ var LSKEY = 'sched_v1';
     BUILD 51 显示 v11…… 早期内部 v1~v49 已作废，对外从 v10 起编。
   · CACHE —— sw.js 的缓存名，也用 BUILD 拼，避免和老缓存撞名。
 */
-var BUILD = 53;
+var BUILD = 54;
 var APP_VER = 'v' + (BUILD - 40);
 var APP_DATE = '2026-12-01';
 
@@ -1556,12 +1556,12 @@ function openMenu(){
       '<div><em>桌面</em>用浏览器打开这个链接，再在浏览器里「添加到桌面」。推荐：华为浏览器、迅雷浏览器、百度浏览器。加到桌面后离线也能正常使用。</div>'+
     '</div>' +
     '<div class="mgrid" style="margin-top:16px">' +
-      '<button class="primary" id="mOut">备份日程</button>' +
+      '<button class="primary" id="mCl">课程总览'+(kinds?'（'+kinds+' 门）':'')+'</button>' +
+      '<button class="ghost" id="mOut">备份日程</button>' +
       '<button class="ghost" id="mIn">恢复日程</button>' +
       '<button class="ghost" id="tOut">导出课表</button>' +
       '<button class="ghost" id="tClr">清空课表</button>' +
       '<button class="ghost" id="tIn">导入课表</button>' +
-      '<button class="ghost" id="mCl">课程总览'+(kinds?'（'+kinds+' 门）':'')+'</button>' +
       '<button class="ghost" id="mDl">截止日总览'+(due ? '（'+due+' 个）' : '')+'</button>' +
       '<button class="ghost" id="mIcon">App 图标</button>' +
     '</div>' +
