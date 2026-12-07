@@ -1,7 +1,7 @@
 {
   "name": "我的课表",
   "short_name": "课表",
-  "build": "2026-12-01",
+  "build": "2026-12-06",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

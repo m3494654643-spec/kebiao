@@ -79,12 +79,30 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
   margin-top:2px;max-width:100%;font-size:8.6px;line-height:1.3;color:#d93a2b;font-weight:600;text-align:center;
   word-break:break-all}
 .dhead .dh .dl.more{color:#e08a80;font-weight:400}
+/* 这天有截止日：整格淡红 + 顶部红条，扫一眼就能找到 */
+.dhead .dh.hasdl{background:#fff3f2;box-shadow:inset 0 3px 0 0 #e5484d}
+.dhead .dh.today.hasdl{background:#e6eeff}
+/* 顶部「最近两天截止」红字提醒 */
+.dlbar{margin:0 12px 6px;padding:6px 10px;border-radius:9px;background:#fff1f0;border:1px solid #ffc9c4;
+  font-size:12px;line-height:1.5;color:#c92a2a;font-weight:600}
+.dlbar[hidden]{display:none}
+.dlbar b{color:#a51111}
+/* 截止日勾选 */
+.dlck{flex:none;width:19px;height:19px;border-radius:50%;border:1.6px solid #e5484d;background:#fff;
+  margin-right:2px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;line-height:1}
+.dlitem{display:flex;align-items:center}
+.dlrow{flex:1}
+.dlck.on{background:#e5484d;border-color:#e5484d;color:#fff}
+.dlrow.done .dlt{color:#9aa1ab;text-decoration:line-through}
+.dlrow.done .dltm{color:#b6bcc4}
 
 .body{margin-top:6px;position:relative;width:100%}
 .gutter{position:absolute;left:0;top:0;width:26px;bottom:0;font-size:9px;color:#b3b8bf}
 .gutter span{position:absolute;right:2px;transform:translateY(-50%);white-space:nowrap}
 .bands{position:absolute;left:26px;right:0;top:0;bottom:0}
 .bands b{position:absolute;left:0;right:0;background:rgba(47,111,235,.045);border-top:1px dashed rgba(47,111,235,.12);border-bottom:1px dashed rgba(47,111,235,.12)}
+.bands .noon{position:absolute;left:0;right:0;height:0;border-top:1px dashed #d5dae1}
+.bands .noon em{position:absolute;right:3px;top:-10px;font-style:normal;font-size:8px;color:#c0c6cd}
 .cols{position:absolute;left:26px;right:0;top:0;bottom:0;display:flex}
 .col{flex:1;position:relative;border-left:1px solid #f0f1f3;min-width:0}
 .col:first-child{border-left:0}
@@ -102,16 +120,24 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
 .cb{font-size:6.4px;font-style:normal;line-height:1.35;padding:0 2px;border-radius:2px;
   background:rgba(255,255,255,.9);color:#8a6a2a;white-space:nowrap;flex:none}
 .cb.x{background:#e8453c;color:#fff;font-weight:600}
+.cb.k{background:#1f2328;color:#fff;font-weight:600}
 
-/* 临时日程 */
+/* 临时日程：深橙实心，白字，一眼能看到 */
 .evcard{position:absolute;left:1px;right:1px;border-radius:4px;padding:2px 1px 2px 2px;overflow:hidden;z-index:3;
-  background:#fff7ee;border:1px dashed #f0a35e;display:flex;flex-direction:column}
-.evcard .en{font-size:8.4px;letter-spacing:-.2px;font-weight:600;color:#a95c14;line-height:1.16;word-break:break-all;
+  background:#D9480F;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(120,40,0,.25)}
+.evcard .en{font-size:8.4px;letter-spacing:-.2px;font-weight:700;color:#fff;line-height:1.16;word-break:break-all;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.evcard .et{font-size:6.9px;color:#b8763a;margin-top:1px;white-space:nowrap;overflow:hidden}
-.evcard .el{font-size:7.2px;color:#b8763a;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.evcard.hit{background:#fff2ec;border:1.5px solid #e8590c}
-.evcard.hit .en{color:#c2410c}
+.evcard .et{font-size:6.9px;color:rgba(255,255,255,.9);margin-top:1px;white-space:nowrap;overflow:hidden}
+.evcard .el{font-size:7.2px;color:rgba(255,255,255,.82);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evcard .cb{background:rgba(255,255,255,.92);color:#B03A08}
+.evcard .cb.k{background:#1f2328;color:#fff}
+.evcard.hit{background:#8A2C06;box-shadow:inset 0 0 0 2px #1f2328}
+.evcard.mini .et,.evcard.mini .el{display:none}
+.evcard.mini .en{font-size:9.5px}
+.evcard.under{z-index:1}
+.card.up{z-index:5}
+.evcard.hit .en{color:#ffe4d6}
+
 
 /* ---------- 弹层 ---------- */
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;display:none}
@@ -228,6 +254,7 @@ header{flex:none;padding:6px 10px 8px;background:#fff;border-bottom:1px solid #e
       <input id="q" type="text" enterkeyhint="done" placeholder="说一句…今天下午3点开会">
       <button class="plus" id="btnPlus">＋</button>
     </div>
+    <div class="dlbar" id="dlbar" hidden></div>
     <div class="empty" id="empty" hidden>
       <b>还没导入课表</b>
       <div class="ehero">导入一次就好：<i>断网也能看</i><i>随时加日程</i><i>记截止日</i></div>
@@ -267,9 +294,32 @@ var SEM_START = new Date(2026,8,7);      // 2026-09-07 周一
 var TOTAL_WEEKS = 18;
 var PXH = 36;                            // 每小时像素
 var A0 = 8*60, A1 = 23*60;               // 08:00 – 23:00
+var NOON_A = 12*60, NOON_B = 14*60;      // 12:00–14:00 午休直接跳过，不占高度
 var SLOT = [[480,580],[610,710],[840,940],[960,1060],[1140,1240]];
 var DAYN = ['','周一','周二','周三','周四','周五','周六','周日'];
-var GRID_H = (A1-A0)/60*PXH;
+var AX_START = A0, AX_END = A1, NOON_OPEN = false;
+function gridH(){
+  return (AX_END-AX_START)/60*PXH - (NOON_OPEN ? 0 : (NOON_B-NOON_A)/60*PXH);
+}
+var GRID_H = gridH();
+
+/* 按本周的日程决定：时间轴从几点到几点；午休那段要不要展开 */
+function computeAxis(){
+  var a = A0, b = A1, noon = false, ws = viewWeek;
+  EVENTS.forEach(function(e){
+    var d = new Date((e.date||'2000-01-01')+'T00:00:00');
+    if(weekOf(d) !== ws) return;
+    var sm = hm2min(e.start||'00:00'), em = hm2min(e.end||'00:00');
+    if(em <= sm) em = sm + 60;
+    if(sm < a) a = sm;
+    if(em > b) b = em;
+    if(sm < NOON_B && em > NOON_A) noon = true;
+  });
+  AX_START = Math.max(0, Math.min(A0, Math.floor(a/60)*60));
+  AX_END   = Math.min(24*60, Math.max(A1, Math.ceil(b/60)*60));
+  NOON_OPEN = noon;
+  GRID_H = gridH();
+}
 var LSKEY = 'sched_v1';
 
 /*
@@ -279,14 +329,27 @@ var LSKEY = 'sched_v1';
     BUILD 51 显示 v11…… 早期内部 v1~v49 已作废，对外从 v10 起编。
   · CACHE —— sw.js 的缓存名，也用 BUILD 拼，避免和老缓存撞名。
 */
-var BUILD = 54;
+var BUILD = 63;
 var APP_VER = 'v' + (BUILD - 40);
-var APP_DATE = '2026-12-01';
+var APP_DATE = '2026-12-06';
 
 /* ===================== 小工具 ===================== */
 function pad(n){ return (n<10?'0':'')+n; }
 function dstr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 function hm2min(t){ var a=String(t).split(':'); return (+a[0])*60+(+a[1]||0); }
+/* 宽松解析：接受 9:00 / 09:00 / 0900 / 23:59 / 24:00，返回分钟数（0–1440），看不懂返回 -1 */
+function parseHM(t){
+  var v = String(t||'').trim().replace(/[：.]/g, ':');
+  if(!v) return -1;
+  var m = v.match(/^([0-9]{1,2})[:]?([0-9]{2})$/) || v.match(/^([0-9]{1,2})$/);
+  if(!m) return -1;
+  var h = parseInt(m[1], 10);
+  var mm = m[2] === undefined ? 0 : parseInt(m[2], 10);
+  if(mm > 59) return -1;
+  var total = h*60 + mm;
+  if(total > 24*60) return -1;
+  return total;
+}
 function min2hm(m){ m=Math.round(m); var h=Math.floor(m/60), mm=m%60; return pad(h)+':'+pad(mm); }
 function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()+n); return x; }
 function dowOf(d){ var x=d.getDay(); return x===0?7:x; }
@@ -299,7 +362,15 @@ function dateOfWeekDay(w,dow){
   var d=new Date(SEM_START.getFullYear(),SEM_START.getMonth(),SEM_START.getDate());
   d.setDate(d.getDate()+(w-1)*7+(dow-1)); return d;
 }
-function y(min){ return (min-A0)/60*PXH; }
+function y(min){
+  var m = min;
+  if(m < AX_START) m = AX_START;
+  if(m > AX_END) m = AX_END;
+  if(!NOON_OPEN && m > NOON_A && m < NOON_B) m = NOON_A;
+  var px = (m-AX_START)/60*PXH;
+  if(!NOON_OPEN && m >= NOON_B) px -= (NOON_B-NOON_A)/60*PXH;
+  return px;
+}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
@@ -622,6 +693,19 @@ function deadlinesOn(dateStr){
     .sort(function(a,b){ return hm2min(a.time||'23:59') - hm2min(b.time||'23:59'); });
 }
 
+/* 打勾 / 取消勾：只对截止日有效 */
+function toggleDeadlineDone(id, after){
+  var dl = DEADLINES.filter(function(x){ return x.id === id; })[0];
+  if(!dl) return;
+  dl.done = !dl.done;
+  if(dl.done) dl.doneAt = Date.now(); else delete dl.doneAt;
+  saveDeadlines(); renderAll();
+  if(after) after();
+  toast(dl.done ? '已完成：'+(dl.title||'截止日') : '已取消完成', true, function(){
+    dl.done = !dl.done; saveDeadlines(); renderAll(); if(after) after();
+  });
+}
+
 /* ===================== 渲染：网格 ===================== */
 var $ = function(id){ return document.getElementById(id); };
 
@@ -659,7 +743,18 @@ function evOverlaps(ev){
   return res;
 }
 
+/* 这条日程第一个和课程重叠的节次（没有则 0） */
+function firstMixedSlot(day, e){
+  var a = hm2min(e.start||'00:00'), b = hm2min(e.end||'00:00');
+  if(b <= a) b = a + 60;
+  for(var k=1; k<=5; k++){
+    if(a < SLOT[k-1][1] && b > SLOT[k-1][0] && cellGroups(day, k).length) return k;
+  }
+  return 0;
+}
+
 function renderGrid(){
+  computeAxis();
   $('gbody').style.height = GRID_H + 'px';
   var cols = $('cols'); cols.innerHTML='';
   var wd = weekOf(today);
@@ -672,14 +767,39 @@ function renderGrid(){
     var dt = dateOfWeekDay(viewWeek, d);
     if(dowOf(today)===d && dstr(today)===dstr(dt)) col.className += ' today';
 
+    var key0 = dstr(dt);
+    var dayEvs = EVENTS.filter(function(e){ return e.date === key0; });
+
+    /* 同一格既有课又有日程：只画一个（日程在上就画日程、课程让位；课程在上就画课程、日程让位） */
+    var hiddenSlots = {};   /* 这些节次的课程不画（被日程占着） */
+    dayEvs.forEach(function(e){
+      var ms = [];
+      for(var k=1; k<=5; k++){
+        var a0 = hm2min(e.start||'00:00'), b0 = hm2min(e.end||'00:00');
+        if(b0 <= a0) b0 = a0 + 60;
+        if(a0 < SLOT[k-1][1] && b0 > SLOT[k-1][0] && cellGroups(d, k).length) ms.push(k);
+      }
+      e._mix = ms;
+      if(ms.length && e.top === 'course') return;      /* 课程在上：日程不画 */
+      ms.forEach(function(k){ hiddenSlots[k] = 1; });   /* 日程在上：那几节的课不画 */
+    });
+
     var slot;
     for(slot=1; slot<=5; slot++){
+      if(hiddenSlots[slot]) continue;
       var items = cellGroups(d, slot);
       if(!items.length) continue;
       var it = items[0];
       var conflict = items.length > 1;
-      var top = y(SLOT[slot-1][0]);
-      var hh = y(SLOT[slot-1][1]) - top;
+      var slotS = SLOT[slot-1][0], slotE = SLOT[slot-1][1];
+      var top = y(slotS), hh = y(slotE) - top;
+
+      var overl = dayEvs.filter(function(e){
+        var a = hm2min(e.start||'00:00'), b = hm2min(e.end||'00:00');
+        if(b <= a) b = a + 60;
+        return a < slotE && b > slotS;
+      });
+
       var el = document.createElement('div');
       el.className = 'card';
       el.style.top = (top + 1) + 'px';
@@ -688,40 +808,39 @@ function renderGrid(){
 
       var badges = '';
       if(it.tag) badges += '<i class="cb">'+esc(it.tag)+'</i>';
-      if(conflict) badges += '<i class="cb x">冲突</i>';
+      if(conflict || overl.length) badges += '<i class="cb x">冲突</i>';
 
       el.innerHTML = '<span class="cn">'+esc(it.name)+'</span>' +
-        '<span class="ct">'+min2hm(SLOT[slot-1][0])+'-'+min2hm(SLOT[slot-1][1])+'</span>' +
+        '<span class="ct">'+min2hm(slotS)+'-'+min2hm(slotE)+'</span>' +
         (it.room ? '<span class="cr">'+esc(it.room)+'</span>' : '') +
         (badges ? '<span class="cbs">'+badges+'</span>' : '');
 
-      bindTap(el, (function(cell, day, sl){
-        return function(){ openCell(cell, day, sl); };
-      })(items.slice(), d, slot));
+      bindTap(el, (function(cell, day, sl, ev0){
+        return function(){ if(ev0) openMix(day, sl, ev0); else openCell(cell, day, sl); };
+      })(items.slice(), d, slot, overl.length ? overl[0] : null));
       col.appendChild(el);
     }
 
-    /* 临时日程 */
-    var key = dstr(dt);
-    var evs = EVENTS.filter(function(e){ return e.date===key; });
-    evs.forEach(function(e){
-      var sm = hm2min(e.start), em = hm2min(e.end);
+    /* 临时日程：按真实时间画（大小就是它自己的时间），撞课的加「冲突」角标 */
+    dayEvs.forEach(function(e){
+      if(e._mix && e._mix.length && e.top === 'course') return;
+      var sm = hm2min(e.start||'00:00'), em = hm2min(e.end||'00:00');
+      if(em <= sm) em = sm + 60;
       var top2 = y(sm), h2 = Math.max(22, y(em)-top2);
       var ee = document.createElement('div');
       ee.className = 'evcard';
       ee.style.top = (top2+1)+'px';
       ee.style.height = (h2-2)+'px';
-      var hits = evOverlaps(e);
-      var near = '';
-      if(hits.length){
-        near = hits.every(function(h){ return h.kind==='日程'; }) ? '撞日程' : '撞课';
-        ee.className += ' hit';
-      }
+      if(h2 < 40) ee.className += ' mini';
+      var hit = (e._mix && e._mix.length) || evOverlaps(e).length;
+      if(e._mix && e._mix.length) ee.className += ' hit';
       ee.innerHTML = '<span class="en">'+esc(e.title||'日程')+'</span>' +
         '<span class="et">'+esc(min2hm(sm))+'-'+esc(min2hm(em))+'</span>' +
         (e.loc ? '<span class="el">'+esc(e.loc)+'</span>' : '') +
-        (near && h2 >= 44 ? '<span class="cbs"><i class="cb x">'+near+'</i></span>' : '');
-      bindTap(ee, function(ev){ return function(){ openEventForm(ev); }; }(e));
+        (hit && h2 >= 40 ? '<span class="cbs"><i class="cb x">冲突</i></span>' : '');
+      bindTap(ee, (function(ev, day, sl){
+        return function(){ if(sl) openMix(day, sl, ev); else openEventForm(ev); };
+      })(e, d, (e._mix && e._mix.length) ? e._mix[0] : 0));
       col.appendChild(ee);
     });
 
@@ -734,13 +853,13 @@ function renderGrid(){
   for(d=1; d<=7; d++){
     var dt2 = dateOfWeekDay(viewWeek, d);
     var isToday = dstr(dt2)===dstr(today);
-    var dls = deadlinesOn(dstr(dt2));
+    var dls = deadlinesOn(dstr(dt2)).filter(function(x){ return !x.done; });
     var dlHtml = '';
     dls.slice(0, 2).forEach(function(x){
       dlHtml += '<span class="dl" title="' + esc(x.title || '截止日') + '">' + esc(x.title || '截止日') + '</span>';
     });
     if(dls.length > 2) dlHtml += '<span class="dl more">+' + (dls.length - 2) + '</span>';
-    html += '<div class="dh'+(isToday?' today on':'')+'" data-i="'+d+'"><b>'+DAYN[d]+'</b><i>'+
+    html += '<div class="dh'+(isToday?' today on':'')+(dls.length?' hasdl':'')+'" data-i="'+d+'"><b>'+DAYN[d]+'</b><i>'+
             (dt2.getMonth()+1)+'/'+dt2.getDate()+'</i>'+ dlHtml +'</div>';
   }
   dh.innerHTML = html;
@@ -749,9 +868,10 @@ function renderGrid(){
       (function(wk, dd){ return function(){ openDay(dstr(dateOfWeekDay(wk, dd))); }; })(viewWeek, d));
   }
 
-  /* 节次时间轴 */
+  /* 节次时间轴（12:00 那一格被压掉，所以跳过 12/13 点） */
   var g = $('gutter'); g.innerHTML='';
-  for(var h=8; h<=22; h+=2){
+  for(var h=(AX_START/60); h<=(AX_END/60); h+=2){
+    if(!NOON_OPEN && h >= 12 && h < 14) continue;
     var sp = document.createElement('span');
     sp.style.top = y(h*60)+'px';
     sp.textContent = pad(h)+':00';
@@ -765,6 +885,13 @@ function renderGrid(){
     b.style.top = y(SLOT[bi][0])+'px';
     b.style.height = (y(SLOT[bi][1])-y(SLOT[bi][0]))+'px';
     bands.appendChild(b);
+  }
+  /* 午休那条缝 */
+  if(!NOON_OPEN){
+    var nb = document.createElement('i');
+    nb.className = 'noon';
+    nb.style.top = y(NOON_A)+'px';
+    bands.appendChild(nb);
   }
 
 }
@@ -858,6 +985,37 @@ function openCell(cell, day, slot){
   });
   showSheet(h);
   bindCellButtons(cell, day, slot);
+}
+
+/* 同一时段既有课又有日程：两个都要看见，可切换谁更突出 */
+function openMix(day, slot, ev){
+  var cell = cellGroups(day, slot);
+  if(!cell.length){ openEventForm(ev); return; }
+  var c = cell[0];
+  var up = (ev.top === 'course') ? 'course' : 'ev';
+  var h = '<h3>'+DAYN[day]+' '+slotRange(slot)+'</h3>' +
+    courseBlock(c, day, { text: up==='course' ? '课程在上面' : '课程被日程盖住', cls: up==='course' ? 'p1' : 'p2' }) +
+    '<div class="pri" style="margin-top:12px">' +
+      '<div class="plab '+(up==='ev' ? 'p1' : 'p2')+'">'+(up==='ev' ? '日程在上面' : '日程被课程盖住')+'</div>' +
+      '<div class="pname">'+esc(ev.title||'日程')+'</div>' +
+      '<div class="kv"><div class="k">时间</div><div class="v">'+esc(ev.start)+' – '+esc(ev.end)+'</div></div>' +
+      (ev.loc ? '<div class="kv"><div class="k">地点</div><div class="v">'+esc(ev.loc)+'</div></div>' : '') +
+    '</div>' +
+    '<div class="acts sm" style="margin-top:12px">' +
+      '<button class="primary" id="mixFlip">' +
+        (up==='ev' ? '改成课程在上面' : '改成日程在上面') + '</button>' +
+    '</div>' +
+    '<div class="acts sm" style="margin-top:8px">' +
+      '<button class="ghost" id="mixEdE">改这个日程</button>' +
+      '<button class="ghost" id="mixEdC">改这门课</button>' +
+    '</div>';
+  showSheet(h);
+  $('mixFlip').onclick = function(){
+    ev.top = (up==='ev') ? 'course' : 'ev';
+    saveEvents(); renderGrid(); openMix(day, slot, ev);
+  };
+  $('mixEdE').onclick = function(){ openEventForm(ev); };
+  $('mixEdC').onclick = function(){ openCourseForm(c, false); };
 }
 
 /* 详情里那排按钮：修改 / 删除 / 设为优先 */
@@ -1042,8 +1200,8 @@ function openEventForm(ev, pre){
     '<div class="fld"><label>标题</label><input id="fTitle" type="text" value="'+esc(e.title||'')+'" placeholder="比如 开会"></div>' +
     '<div class="fld"><label>日期</label><input id="fDate" type="date" value="'+esc(d)+'"></div>' +
     '<div class="frow">' +
-      '<div class="fld"><label>开始</label><input id="fStart" type="time" value="'+esc(st)+'"></div>' +
-      '<div class="fld"><label>结束</label><input id="fEnd" type="time" value="'+esc(en)+'"></div>' +
+      '<div class="fld"><label>开始</label><input id="fStart" type="text" inputmode="numeric" maxlength="5" value="'+esc(st)+'" placeholder="09:00"></div>' +
+      '<div class="fld"><label>结束</label><input id="fEnd" type="text" inputmode="numeric" maxlength="5" value="'+esc(en)+'" placeholder="24:00"></div>' +
     '</div>' +
     '<div class="fld"><label>地点（可不填）</label><input id="fLoc" type="text" value="'+esc(e.loc||'')+'" placeholder="比如 北1-305"></div>' +
     '<div class="acts">' +
@@ -1062,10 +1220,12 @@ function openEventForm(ev, pre){
     var sync = function(){
       ev.title = ($('fTitle').value||'').trim() || '日程';
       ev.date  = $('fDate').value || ev.date;
-      ev.start = $('fStart').value || ev.start;
-      var s2 = $('fEnd').value || ev.end;
-      if(hm2min(s2) <= hm2min(ev.start)) s2 = min2hm(hm2min(ev.start)+60);
-      ev.end = s2;
+      var a1 = parseHM($('fStart').value);
+      if(a1 >= 0 && a1 < 24*60) ev.start = min2hm(a1);
+      var b1 = parseHM($('fEnd').value);
+      if(b1 < 0) b1 = hm2min(ev.end||'') || (hm2min(ev.start||'')+60);
+      if(b1 <= hm2min(ev.start||'')) b1 = Math.min(24*60, hm2min(ev.start||'')+60);
+      ev.end = min2hm(b1);
       ev.loc = ($('fLoc').value||'').trim();
       saveEvents();
     };
@@ -1081,9 +1241,13 @@ function openEventForm(ev, pre){
   $('fSave').onclick = function(){
     var t = $('fTitle').value.trim() || '日程';
     var dd = $('fDate').value || dstr(today);
-    var s1 = $('fStart').value || '15:00';
-    var s2 = $('fEnd').value || min2hm(hm2min(s1)+60);
-    if(hm2min(s2) <= hm2min(s1)) s2 = min2hm(hm2min(s1)+60);
+    var a1 = parseHM($('fStart').value);  if(a1 < 0) a1 = 15*60;
+    if(a1 >= 24*60) a1 = 23*60;
+    var s1 = min2hm(a1);
+    var b1 = parseHM($('fEnd').value);    if(b1 < 0) b1 = a1 + 60;
+    if(b1 <= a1) b1 = a1 + 60;
+    if(b1 > 24*60) b1 = 24*60;
+    var s2 = min2hm(b1);
     var loc = $('fLoc').value.trim();
     EVENTS.push({ id:'e'+Date.now()+Math.floor(Math.random()*1000),
                   title:t, date:dd, start:s1, end:s2, loc:loc });
@@ -1281,18 +1445,24 @@ function openDay(ds){
   }else{
     h += '<div class="dls">';
     list.forEach(function(x){
-      h += '<div class="dlrow" data-id="'+esc(x.id)+'">'+
-             '<span class="dldot"></span>'+
-             '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
-             '<span class="dltm">'+esc(x.time||'23:59')+' 截止</span>'+
-           '</div>';
+      h += '<div class="dlitem">'+
+             '<span class="dlck'+(x.done?' on':'')+'" data-ck="'+esc(x.id)+'">'+(x.done?'✓':'')+'</span>'+
+             '<div class="dlrow'+(x.done?' done':'')+'" data-id="'+esc(x.id)+'">'+
+               '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
+               '<span class="dltm">'+esc(x.time||'23:59')+' 截止</span>'+
+             '</div></div>';
     });
     h += '</div>';
   }
   h += '<div class="acts sm"><button class="ghost" id="dAdd">新增截止日</button></div>'+
-       '<div class="hint">点上面的条目可以改或删。</div>';
+       '<div class="hint">点圆圈打勾表示做完；点条目本身可以改或删。</div>';
   showSheet(h);
   $('dAdd').onclick = function(){ openDeadlineForm(null, { date: ds }); };
+  [].slice.call(sheet.querySelectorAll('.dlck')).forEach(function(ck){
+    bindTap(ck, function(){
+      toggleDeadlineDone(ck.getAttribute('data-ck'), function(){ openDay(ds); });
+    });
+  });
   [].slice.call(sheet.querySelectorAll('.dlrow')).forEach(function(row){
     bindTap(row, function(){
       var id = row.getAttribute('data-id');
@@ -1303,22 +1473,35 @@ function openDay(ds){
 }
 
 /* 截止日总览：所有未到的截止日，按日期分组 */
-function openDeadlineList(showPast){
+function openDeadlineList(showPast, showDone){
   var t = dstr(today);
-  var fut = DEADLINES.filter(function(x){ return (x.date||'') >= t; }).sort(function(a,b){
+  var fut = DEADLINES.filter(function(x){ return !x.done && (x.date||'') >= t; }).sort(function(a,b){
     if(a.date !== b.date) return a.date < b.date ? -1 : 1;
     return hm2min(a.time||'23:59') - hm2min(b.time||'23:59');
   });
-  var past = DEADLINES.filter(function(x){ return (x.date||'') < t; }).sort(function(a,b){
+  var past = DEADLINES.filter(function(x){ return !x.done && (x.date||'') < t; }).sort(function(a,b){
     if(a.date !== b.date) return a.date < b.date ? 1 : -1;
     return hm2min(a.time||'23:59') - hm2min(b.time||'23:59');
   });
+  var done = DEADLINES.filter(function(x){ return x.done; }).sort(function(a,b){
+    return (a.date||'') < (b.date||'') ? 1 : -1;
+  });
+
+  function row(x, extraCls, timeTxt){
+    return '<div class="dlitem">'+
+      '<span class="dlck'+(x.done?' on':'')+'" data-ck="'+esc(x.id)+'">'+(x.done?'✓':'')+'</span>'+
+      '<div class="dlrow'+(extraCls||'')+(x.done?' done':'')+'" data-id="'+esc(x.id)+'">'+
+        '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
+        '<span class="dltm">'+timeTxt+'</span>'+
+      '</div></div>';
+  }
 
   var h = '<h3>截止日</h3>';
   if(!DEADLINES.length){
     h += '<div class="hint" style="margin:-2px 0 12px">还没有截止日。在顶部输入「周五交报告截止日」就能加，或者点下面的按钮。</div>';
   }else{
     h += '<div class="hint" style="margin:-2px 0 10px">还有 <b>'+fut.length+'</b> 个没到'+
+         (done.length ? '，<b>'+done.length+'</b> 个已完成' : '')+
          (past.length ? '，<b>'+past.length+'</b> 个已过期' : '')+'。</div>';
     if(!fut.length){
       h += '<div class="hint" style="margin:-4px 0 12px">近期没有要交的东西了。</div>';
@@ -1336,21 +1519,20 @@ function openDeadlineList(showPast){
         else if(wk >= 1 && wk <= TOTAL_WEEKS) extra = ' · 第'+wk+'周';
         h += '<div class="dlgrp">'+(dd.getMonth()+1)+'月'+dd.getDate()+'日 '+nn+extra+'</div>';
       }
-      h += '<div class="dlrow" data-id="'+esc(x.id)+'">'+
-             '<span class="dldot"></span>'+
-             '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
-             '<span class="dltm">'+esc(x.time||'23:59')+' 截止</span>'+
-           '</div>';
+      h += row(x, '', esc(x.time||'23:59')+' 截止');
     });
     if(showPast && past.length){
       h += '<div class="dlgrp">已过期</div>';
       past.forEach(function(x){
         var dd = new Date(x.date+'T00:00:00');
-        h += '<div class="dlrow past" data-id="'+esc(x.id)+'">'+
-               '<span class="dldot"></span>'+
-               '<span class="dlt">'+esc(x.title||'截止日')+'</span>'+
-               '<span class="dltm">'+(dd.getMonth()+1)+'/'+dd.getDate()+'</span>'+
-             '</div>';
+        h += row(x, ' past', (dd.getMonth()+1)+'/'+dd.getDate());
+      });
+    }
+    if(showDone && done.length){
+      h += '<div class="dlgrp">已完成</div>';
+      done.forEach(function(x){
+        var dd = new Date(x.date+'T00:00:00');
+        h += row(x, '', (dd.getMonth()+1)+'/'+dd.getDate());
       });
     }
     h += '</div>';
@@ -1358,14 +1540,24 @@ function openDeadlineList(showPast){
       h += '<div class="acts sm" style="margin-top:-4px"><button class="ghost" id="dlPast">'+
            (showPast ? '收起已过期' : '看已过期的 '+past.length+' 个')+'</button></div>';
     }
+    if(done.length){
+      h += '<div class="acts sm" style="margin-top:-4px"><button class="ghost" id="dlDone">'+
+           (showDone ? '收起已完成' : '看已完成的 '+done.length+' 个')+'</button></div>';
+    }
   }
   h += '<div class="acts sm"'+(DEADLINES.length ? ' style="margin-top:10px"' : '')+'>'+
        '<button class="primary" id="dlAdd">新增截止日</button></div>'+
-       '<div class="hint">点条目可以改或删。说「周五交报告截止日」也能直接加。</div>';
+       '<div class="hint">点圆圈打勾表示做完；点条目本身可以改或删。</div>';
   showSheet(h);
 
   $('dlAdd').onclick = function(){ openDeadlineForm(null, { date: t }); };
-  if($('dlPast')) $('dlPast').onclick = function(){ openDeadlineList(!showPast); };
+  if($('dlPast')) $('dlPast').onclick = function(){ openDeadlineList(!showPast, showDone); };
+  if($('dlDone')) $('dlDone').onclick = function(){ openDeadlineList(showPast, !showDone); };
+  [].slice.call(sheet.querySelectorAll('.dlck')).forEach(function(ck){
+    bindTap(ck, function(){
+      toggleDeadlineDone(ck.getAttribute('data-ck'), function(){ openDeadlineList(showPast, showDone); });
+    });
+  });
   [].slice.call(sheet.querySelectorAll('.dlrow')).forEach(function(row){
     bindTap(row, function(){
       var id = row.getAttribute('data-id');
@@ -1388,8 +1580,9 @@ function openDeadlineForm(dl, pre){
     '</div>' +
     '<div class="acts">' +
       (isNew ? '<button class="ghost" id="dCancel">取消</button><button class="primary" id="dSave">添加</button>'
-             : '<button class="danger" id="dDel">删除这个截止日</button>') +
+             : '<button class="ghost" id="dDone">'+(dl.done?'取消已完成':'标记已完成')+'</button>') +
     '</div>' +
+    (isNew ? '' : '<div class="acts sm" style="margin-top:8px"><button class="danger" id="dDel">删除这个截止日</button></div>') +
     '<div class="hint">' + (isNew
       ? '也可以直接在顶部输入框说：明天下午5点 交论文 截止'
       : '改完自动保存，不用再点保存。') + '</div>';
@@ -1411,6 +1604,11 @@ function openDeadlineForm(dl, pre){
       if(i >= 0) DEADLINES.splice(i, 1);
       saveDeadlines(); hideSheet(); renderAll();
       toast('已删除截止日');
+    };
+    $('dDone').onclick = function(){
+      var was = dl.done;
+      toggleDeadlineDone(dl.id);
+      openDeadlineForm(dl);
     };
     return;
   }
@@ -1538,7 +1736,7 @@ function clearTable(){
 function openMenu(){
   var n = EVENTS.length, m = DEADLINES.length;
   var t = dstr(today);
-  var due = DEADLINES.filter(function(x){ return (x.date||'') >= t; }).length;
+  var due = DEADLINES.filter(function(x){ return !x.done && (x.date||'') >= t; }).length;
   var seen = {}, kinds = 0;
   COURSES.forEach(function(c){ if(!seen[c.name]){ seen[c.name] = 1; kinds++; } });
   showSheet(
@@ -1958,8 +2156,31 @@ function hideToast(){ $('toast').classList.remove('on'); }
 function renderAll(){
   renderWeekLabel();
   renderGrid();
+  renderDlBar();
   var em = $('empty');
   if(em) em.hidden = COURSES.length > 0;
+}
+
+/* 最近两天内（今天 / 明天）的截止日，在顶部用红字提醒 */
+function renderDlBar(){
+  var bar = $('dlbar');
+  if(!bar) return;
+  var t0 = dstr(today);
+  var t1 = dstr(new Date(today.getFullYear(), today.getMonth(), today.getDate()+1));
+  var soon = DEADLINES.filter(function(x){
+    return !x.done && (x.date === t0 || x.date === t1);
+  }).sort(function(a,b){
+    if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return hm2min(a.time||'23:59') - hm2min(b.time||'23:59');
+  });
+  if(!soon.length){ bar.hidden = true; bar.innerHTML = ''; return; }
+  var parts = soon.slice(0, 2).map(function(x){
+    return '<b>'+(x.date === t0 ? '今天' : '明天')+'</b> '+esc(x.title||'截止日')+' '+esc(x.time||'23:59');
+  });
+  var more = soon.length > 2 ? '　等 '+soon.length+' 个' : '';
+  bar.innerHTML = '⚠ 截止日快到了：' + parts.join('　·　') + more;
+  bar.hidden = false;
+  bindTap(bar, function(){ openDeadlineList(false); });
 }
 
 function goWeek(w){
