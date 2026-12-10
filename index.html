@@ -329,9 +329,9 @@ var LSKEY = 'sched_v1';
     BUILD 51 显示 v11…… 早期内部 v1~v49 已作废，对外从 v10 起编。
   · CACHE —— sw.js 的缓存名，也用 BUILD 拼，避免和老缓存撞名。
 */
-var BUILD = 64;
+var BUILD = 66;
 var APP_VER = 'v' + (BUILD - 40);
-var APP_DATE = '2026-12-09';
+var APP_DATE = '2026-12-10';
 
 /* ===================== 小工具 ===================== */
 function pad(n){ return (n<10?'0':'')+n; }
@@ -1762,7 +1762,6 @@ function openMenu(){
       '<button class="ghost" id="tIn">导入课表</button>' +
       '<button class="ghost" id="mDl">截止日总览'+(due ? '（'+due+' 个）' : '')+'</button>' +
       '<button class="ghost" id="mIcon">App 图标</button>' +
-      '<button class="ghost" id="mIcs" style="grid-column:1 / -1">导出到日历' + ((n + due) ? '（' + (n + due) + ' 条）' : '') + '</button>' +
     '</div>' +
     '<div class="vline">当前 <b>'+APP_VER+'</b> · '+APP_DATE+
       '　｜　最新 <b id="vLatest">—</b></div>' +
@@ -1776,7 +1775,6 @@ function openMenu(){
   $('tOut').onclick = openTblOut;
   $('tClr').onclick = clearTable;
   $('mIcon').onclick = openIconSheet;
-  $('mIcs').onclick = exportICS;
   loadLatest();
 }
 
@@ -1951,7 +1949,7 @@ function openIconSheet(){
 
 
 /* 存成文件 */
-function saveTextFile(text, name, mime, msg){
+function saveTextFile(text, name, mime){
   try{
     var blob = new Blob([text], { type: mime || 'text/plain' });
     var url = URL.createObjectURL(blob);
@@ -1961,72 +1959,10 @@ function saveTextFile(text, name, mime, msg){
     document.body.appendChild(a);
     a.click();
     setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
-    toast(msg || '已生成文件，去「下载」里找找');
+    toast('已生成文件，去「下载」里找找');
   }catch(e){ toast('这台浏览器不支持保存文件，请用「复制」'); }
 }
 
-
-/* ===================== 导出到系统日历（.ics） ===================== */
-function icsEsc(v){
-  return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-}
-function icsLocal(ds, hm){
-  var a = String(ds || '').split('-'), b = String(hm || '00:00').split(':');
-  if(a.length < 3) return '';
-  return a[0] + pad(+a[1]) + pad(+a[2]) + 'T' + pad(+b[0] || 0) + pad(+b[1] || 0) + '00';
-}
-function icsFold(line){
-  if(line.length <= 73) return line;
-  var out = '', i;
-  for(i = 0; i < line.length; i += 73){ out += (i ? '\r\n ' : '') + line.substr(i, 73); }
-  return out;
-}
-function hm2min(hm){
-  var b = String(hm || '').split(':');
-  return (+b[0] || 0) * 60 + (+b[1] || 0);
-}
-function buildICS(){
-  var now = new Date();
-  var stamp = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' +
-              pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z';
-  var L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//kebiao//CN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:课表提醒'];
-  var n = 0, i, e, d, st, dur;
-  for(i = 0; i < EVENTS.length; i++){
-    e = EVENTS[i];
-    st = icsLocal(e.date, e.start || '09:00');
-    if(!st) continue;
-    dur = hm2min(e.end || '') - hm2min(e.start || '');
-    if(!(dur > 0)) dur = 60;
-    if(dur > 12 * 60) dur = 12 * 60;
-    L.push('BEGIN:VEVENT', 'UID:kebiao-ev-' + e.id + '@kebiao', 'DTSTAMP:' + stamp,
-           'DTSTART:' + st, 'DURATION:PT' + dur + 'M',
-           'SUMMARY:' + icsEsc(e.title || '日程'));
-    if(e.loc) L.push('LOCATION:' + icsEsc(e.loc));
-    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M',
-           'DESCRIPTION:' + icsEsc((e.title || '日程') + ' 要开始了'), 'END:VALARM', 'END:VEVENT');
-    n++;
-  }
-  for(i = 0; i < DEADLINES.length; i++){
-    d = DEADLINES[i];
-    if(!d.date || d.done) continue;
-    st = icsLocal(d.date, d.time || '23:59');
-    if(!st) continue;
-    L.push('BEGIN:VEVENT', 'UID:kebiao-dl-' + d.id + '@kebiao', 'DTSTAMP:' + stamp,
-           'DTSTART:' + st, 'DURATION:PT30M',
-           'SUMMARY:' + icsEsc(d.title || '截止日'));
-    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M',
-           'DESCRIPTION:' + icsEsc((d.title || '截止日') + ' 快到了'), 'END:VALARM', 'END:VEVENT');
-    n++;
-  }
-  L.push('END:VCALENDAR');
-  return { text: L.map(icsFold).join('\r\n') + '\r\n', count: n };
-}
-function exportICS(){
-  var r = buildICS();
-  if(!r.count){ toast('现在还没有日程或截止日，导出来会是空的'); return; }
-  saveTextFile(r.text, '课表提醒-' + dstr(today) + '.ics', 'text/calendar;charset=utf-8',
-    '已导出 ' + r.count + ' 条，去「下载」点开它导入日历');
-}
 
 function openBackupOut(){
   var txt = buildBackup();
